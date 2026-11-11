@@ -5,13 +5,19 @@
 
 namespace Blaze::UI::Text
 {	
-	SingleLineTextShaper::SingleLineTextShaper(u8StringView textContext, const Nodes::TextStyle& textStyle)
+	SingleLineTextShaper::SingleLineTextShaper(u8StringView textContext, const TextStyle& textStyle)
 		: textContext(textContext), fontHandle(nullptr), textStyle(textStyle)
 	{
-		auto fontData = textStyle.GetFontData();
-		if (fontData.fontFace == nullptr)
+		if (textStyle.fontDataResolver == nullptr)
 		{
 			BLAZE_LOG_ERROR("Creating a shaping context with an invalid text style");
+			return;
+		}
+
+		TextFontData fontData = textStyle.fontDataResolver->GetFontData(textStyle.fontHeight);
+		if (fontData.fontFace == nullptr)
+		{
+			BLAZE_LOG_ERROR("Unable to resolve a font face font size {}", textStyle.fontHeight);
 			return;
 		}
 
@@ -23,21 +29,21 @@ namespace Blaze::UI::Text
 		}
 		else
 		{
-			BLAZE_LOG_ERROR("Creating a shaping context with an invalid font face");
+			BLAZE_LOG_ERROR("Font face has a invalid handle");
 		}
 	}
 	SingleLineTextShaper::~SingleLineTextShaper()
 	{
 		hb_font_destroy((hb_font_t*)fontHandle);
 	}
-	Array<ShapedString> SingleLineTextShaper::Shape(u8StringView text)
+	Array<ShapedString> SingleLineTextShaper::Shape(u8StringView text) const
 	{
 		Array<ShapedString> resultArray;
 		resultArray.AddBack(ShapeSingleLine(text));
 
 		return resultArray;
 	}
-	ShapedString SingleLineTextShaper::ShapeSingleLine(u8StringView text)
+	ShapedString SingleLineTextShaper::ShapeSingleLine(u8StringView text) const
 	{
 		if (text.FirstIterator() < textContext.FirstIterator() || text.BehindIterator() > textContext.BehindIterator())
 		{
@@ -46,10 +52,7 @@ namespace Blaze::UI::Text
 		}
 
 		if (fontHandle == nullptr)
-		{
-			BLAZE_LOG_ERROR("Trying to shape a text with an invalid font handle");
-			return { };
-		}
+			return { };	
 
 		if (text.Empty())
 			return { };

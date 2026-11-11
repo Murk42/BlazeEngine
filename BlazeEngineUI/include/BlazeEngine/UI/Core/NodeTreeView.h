@@ -8,22 +8,22 @@ namespace Blaze::UI
 	{
 	public:
 		NodeTreeView();
-		NodeTreeView(const NodeTreeView&);
-		//Constructs a view pointing to the first node in the tree in which <node> is found
-		NodeTreeView(Node* node);
+		NodeTreeView(const NodeTreeView&) = default;
 		NodeTreeView(Node& node);
 
-		inline Node* GetRootNode() const { return root; }
+		inline Node* GetRootNode() const { return first; }
 
 		NodeTreeIterator AheadIterator() const;
 		NodeTreeIterator FirstIterator() const;
 		NodeTreeIterator LastIterator() const;
 		NodeTreeIterator BehindIterator() const;
 
-		NodeTreeView& operator=(const NodeTreeView& other);
+		NodeTreeView& operator=(const NodeTreeView& other) = default;
 	private:
-		Node* root;
+		Node* first;
+		Node* last;
 
+		friend class NodeTreeIterator;
 	};
 
 	NodeTreeIterator begin(NodeTreeView& view);

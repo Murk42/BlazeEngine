@@ -1,52 +1,56 @@
 #pragma once
-#include "BlazeEngine/Core/String/String.h"
-#include "BlazeEngine/Core/Container/ArrayView.h"
 #include "BlazeEngine/Core/Container/Map.h"
-#include "BlazeEngine/Core/Resource/ResourceRef.h"
-#include "BlazeEngine/Core/Resource/ResourceManager.h"
-#include "BlazeEngine/Graphics/Core/GraphicsContext.h"
+#include "BlazeEngine/UI/Text/TextStyle.h"
 #include "BlazeEngine/UI/Graphics/Renderers/TextRendererBase.h"
+#include "BlazeEngine/UI/Text/FontFace.h"
 #include "BlazeEngine/UI/Text/FontAtlas.h"
 
 namespace Blaze::UI
 {
-	class FontFace;
-	class Screen;
 
 	class FontManager
 	{
 	public:
-		struct FontData
-		{
-			const FontAtlas* atlas;
-			const FontFace* fontFace;
-			Graphics::RendererTypeID rendererTypeID;
-		};
+		class TextFontDataResolver;
 
-		FontManager(ResourceManager& resourceManager);
-		FontManager(ResourceManager& resourceManager, Screen& screen);
+		explicit FontManager(Graphics::GraphicsContext& graphicsContext);
 		~FontManager();
 		
-		bool AddFontFace(StringView name, ResourceRef<FontFace> fontFace);
-		bool CreateFontAtlas(StringView name, ArrayView<uint32> fontAtlasPixelSizes, const FontGlyphRasterizer& glyphRasterizer, Graphics::RendererTypeID rendererTypeID, Graphics::GraphicsContext& graphicsContext, bool useCache = true);
-		bool CreateFontAtlas(StringView name, ArrayView<uint32> fontAtlasPixelSizes, const Graphics::TextRendererBase& textRenderer, bool useCache = true);
+		TextFontDataResolver* AddFontFace(StringView fontFaceName, ResourceRef<FontFace> fontFace);
 
-		bool GetFontAtlas(StringView name, uint32 fontHeight, FontData& fontAtlasData) const;
+		TextFontDataResolver* GetFontDataResolver(StringView fontFaceName);
 
-		void AddToScreen(Screen& screen);
-		static FontManager* GetScreenFontManager(Screen& screen);
-	private:
-		struct AtlasData
+		class TextFontDataResolver : public ITextFontDataResolver
 		{
-			FontAtlas atlas;
-			Graphics::RendererTypeID rendererTypeID{ };
-		};
-		struct FontFaceData
-		{
+		public:
+			TextFontDataResolver(Graphics::GraphicsContext& graphicsContext, ResourceRef<FontFace> fontFace);
+			TextFontDataResolver(const TextFontDataResolver&) = delete;
+			~TextFontDataResolver() noexcept override;
+
+			TextFontData GetFontData(uint32 fontHeight) const override;
+
+			void SetAtlasSizes(ArrayView<uint32> fontHeights);
+			void SetAtlasSizes(ArrayView<uint32> fontHeights, const FontGlyphRasterizer& glyphRasterizer);
+
+			TextFontDataResolver& operator=(const TextFontDataResolver&) = delete;
+		private:
+			Graphics::GraphicsContext& graphicsContext;
 			ResourceRef<FontFace> fontFace;
-			Array<AtlasData> fontData;
+			mutable Array<FontAtlas> atlases;
+			bool atlasesCreatedManually;
+
+			FontAtlas* AllocateAtlas(uint32 fontHeight) const;
+			FontAtlas* CreateDefaultAtlas(uint32 fontHeight) const;
+
+			FontAtlas* GetAtlasDataWithFontHeightInMultiplesOf(uint32 fontHeight, uint32 multiples) const;
 		};
-		ResourceManager& resourceManager;
-		Map<StringView, FontFaceData> entries;
+	private:
+		Graphics::GraphicsContext& graphicsContext;
+		Map<StringView, TextFontDataResolver> entries;
+
+		bool CheckCache(StringView name, uint32 fontHeight, FontAtlas& atlas);
+		void CreateCache(StringView name, uint32 fontHeight, const FontAtlas& atlas);
 	};
+
+	
 }

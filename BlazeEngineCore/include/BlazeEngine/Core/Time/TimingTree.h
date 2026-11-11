@@ -2,7 +2,7 @@
 #include "BlazeEngine/Core/String/String.h"
 #include "BlazeEngine/Core/Container/ArrayView.h"
 #include "BlazeEngine/Core/Container/Array.h"
-#include "BlazeEngine/Core/Time/TimePoint.h"
+#include "BlazeEngine/Core/Time/ProgramTimePoint.h"
 
 namespace Blaze
 {

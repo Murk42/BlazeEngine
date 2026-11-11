@@ -1,6 +1,5 @@
 #pragma once
 #include "BlazeEngine/Core/Math/Vector.h"
-#include "BlazeEngine/Core/Resource/ResourceManager.h"
 #include "BlazeEngine/Core/Container/Map.h"
 #include "BlazeEngine/Graphics/Core/GraphicsContext.h"
 
@@ -28,12 +27,12 @@ namespace Blaze::UI
 
 		FontAtlas();
 		FontAtlas(FontAtlas&& other) noexcept;
-		FontAtlas(const FontAtlasDescriptor& descriptor, Graphics::GraphicsContext& graphicsContext, ResourceManager& resourceManager);
 		~FontAtlas();
 
 		void Clear();
-		void Create(const FontAtlasDescriptor& descriptor, Graphics::GraphicsContext& graphicsContext, ResourceManager& resourceManager);
-		void Load(ReadStream& stream, Graphics::GraphicsContext& graphicsContext, ResourceManager& resourceManager);
+		void Create(const FontAtlasDescriptor& descriptor, Graphics::GraphicsContext& graphicsContext);
+
+		void Load(ReadStream& stream, Graphics::GraphicsContext& graphicsContext);
 		void Save(WriteStream& stream) const;
 
 		/*
@@ -47,15 +46,13 @@ namespace Blaze::UI
 			\returns True if there is the requested character in the atlas, false otherwise
 		*/
 		bool GetGlyphUV(uint32 glyphIndex, Vec2u16& uv1, Vec2u16& uv2) const;
-		inline Vec2u16 GetSize() const { return size; }
-		inline ResourceBaseRef GetTexture() const { return texture; }
+		inline const Handle<Graphics::Texture2D>&  GetTexture() const { return texture; }
 		inline uint32 GetRasterFontHeight() const { return rasterFontHeight; }
 
 		FontAtlas& operator=(FontAtlas&& other) noexcept;
 	private:
-		Vec2u16 size;
 		uint32 rasterFontHeight;
-		ResourceBaseRef texture;
+		Handle<Graphics::Texture2D> texture;
 		Map<uint32, UVRect> uvs;
 	};
 }

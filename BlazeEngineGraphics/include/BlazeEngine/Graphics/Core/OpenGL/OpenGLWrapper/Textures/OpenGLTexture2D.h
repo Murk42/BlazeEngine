@@ -1,57 +1,46 @@
 #pragma once
 #include "BlazeEngine/Common/Bitmap.h"
+#include "BlazeEngine/Graphics/Core/Texture2D.h"
 #include "BlazeEngine/Graphics/Core/OpenGL/OpenGLWrapper/OpenGLEnums.h"
 
 namespace Blaze::Graphics::OpenGL
 {
-	struct Texture2DSettings
-	{
-		TextureWrapping xWrap = TextureWrapping::ClampToEdge;
-		TextureWrapping yWrap = TextureWrapping::ClampToEdge;
-		TextureSampling min = TextureSampling::Nearest;
-		TextureSampling mag = TextureSampling::Nearest;
-		TextureSampling mip = TextureSampling::Nearest;
-		uint textureLevelCount = 1;
-	};
-
-	class Texture2D
+	class Texture2D_OpenGL : public Texture2D
 	{
 	public:
-		Texture2D();
-		Texture2D(const Texture2D&) = delete;
-		Texture2D(Texture2D&&) noexcept;
-		Texture2D(Vec2u size, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings = {});
-		Texture2D(BitmapView bm, const Texture2DSettings& settings = {});
-		Texture2D(BitmapView bm, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings = {});
-		Texture2D(Path path, const Texture2DSettings& settings = {});
-		Texture2D(Path path, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings = {});
-		~Texture2D();
+		Texture2D_OpenGL();
+		Texture2D_OpenGL(const Texture2D_OpenGL&) = delete;
+		Texture2D_OpenGL(Texture2D_OpenGL&&) noexcept;
+		explicit Texture2D_OpenGL(const Path& path);
+		Texture2D_OpenGL(const Path& path, TextureInternalPixelFormat internalFormat);
+		~Texture2D_OpenGL() noexcept override;
 
-		void SetSwizzle(TextureSwizzle red, TextureSwizzle green, TextureSwizzle blue, TextureSwizzle alpha);
+		void Load(const Path& path) override;
+		void Load(const Path& path, TextureInternalPixelFormat internalFormat);
 
-		void Create(Vec2u size, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings = {});
-		void Create(BitmapView bm, const Texture2DSettings& settings = {});
-		void Create(BitmapView bm, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings = {});
+		void Create(Vec2u size, BitmapColorFormat colorFormat, BitmapColorComponentType colorComponent) override;
+		void Create(Vec2u size, TextureInternalPixelFormat internalFormat, uint textureLevelCount = 1);
 
-		void Load(Path path, const Texture2DSettings& settings = {});
-		void Load(Path path, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings = {});
+		void SetPixels(Vec2u dstOffset, Texture2D& src, Vec2u srcOffset, Vec2u srcSize) override;
 
+		void SetPixels(Vec2u offset, BitmapView bm) override;
 		void SetPixels(Vec2u offset, BitmapView bm, uint textureLevel);
 
-		Bitmap GetBitmap(BitmapColorFormat colorFormat, BitmapColorComponentType componentType) const;
+		Bitmap GetPixels() const override;
+		Bitmap GetPixels(Vec2u offset, Vec2u size) const override;
 
 		void AutoGenerateMipmaps();
 
-		Vec2u GetSize() const { return size; }
+		void SetFilteringOptions(TextureFiltering min, TextureFiltering mag, TextureFiltering mip = TextureFiltering::Nearest) override;
+		void SetWrappingOptions(TextureWrapping xWrapping, TextureWrapping yWrapping) override;
+		void SetSwizzlingOptions(TextureSwizzle rSwizzle, TextureSwizzle gSwizzle, TextureSwizzle bSwizzle, TextureSwizzle aSwizzle) override;
 
+		Vec2u GetSize() const override { return size; }
 		inline unsigned GetHandle() const { return id; }
 
-		Texture2D& operator=(const Texture2D&) = delete;
-		Texture2D& operator=(Texture2D&&) noexcept;
+		Texture2D_OpenGL& operator=(const Texture2D_OpenGL&) = delete;
+		Texture2D_OpenGL& operator=(Texture2D_OpenGL&&) noexcept;
 	private:
-		void SetSettings(const Texture2DSettings& settings);
-		void RecreateIfNeeded();
-
 		unsigned id;
 		Vec2u size;
 	};

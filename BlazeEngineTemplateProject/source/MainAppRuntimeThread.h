@@ -11,7 +11,7 @@ public:
 	void Run() override;
 
 	void WindowClosed(const Window::CloseEvent& event);
-	EVENT_MEMBER_FUNCTION(MainThread, WindowClosed, window.closeEventDispatcher)
+	EventMemberFunctionTie<&MainThread::WindowClosed> WindowClosedHandler{window.closeEventDispatcher, *this};
 private:
 	bool exit = false;
 };

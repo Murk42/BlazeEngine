@@ -4,6 +4,12 @@
 #include "BlazeEngine/Core/Time/TimeInterval.h"
 #include <filesystem>
 
+#ifndef BLAZE_COMPILER_MSVC
+// GetLastWriteTime/SetLastWriteTime copy file_clock ticks directly into FileTimePoint, which relies on
+// MSVC's file_clock sharing the FILETIME epoch (1601-01-01 UTC) and 100ns tick period
+#error "FileSystem last write time conversion is only implemented for MSVC"
+#endif
+
 namespace Blaze
 {
     static Path ToPath(const std::filesystem::path& path)
@@ -114,7 +120,7 @@ namespace Blaze
                 return;
             }
         }
-        ProgramTimePoint GetLastWriteTime(const Path& path)
+        FileTimePoint GetLastWriteTime(const Path& path)
         {
             std::error_code ec;
             auto tp = std::filesystem::last_write_time(ToPath(path), ec);
@@ -122,22 +128,26 @@ namespace Blaze
             {
                 auto message = ec.message();
                 BLAZE_LOG_ERROR("std::filesystem::last_write_time given path \"{}\" returned a error: \"{}\"", path, StringView(message.data(), message.size()));
+                return FileTimePoint::FromTicks(0);
             }
 
-            //TODO finish implementation
-            return { };
+            // On MSVC, file_clock has the same epoch (1601-01-01 UTC) and tick period (100ns) as FILETIME
+            static_assert(std::is_same_v<std::filesystem::file_time_type::period, std::ratio<1, 10'000'000>>, "file_clock tick period is expected to be 100ns");
+            return FileTimePoint::FromTicks(static_cast<uint64>(tp.time_since_epoch().count()));
         }
-        void SetLastWriteTime(const Path& path, const ProgramTimePoint& timePoint)
+        void SetLastWriteTime(const Path& path, const FileTimePoint& timePoint)
         {
-            //TODO finish implementation
-            //std::error_code ec;
-            //std::chrono::time_point<std::chrono::file_clock> clock{ std::chrono::microseconds( int64((timePoint - ProgramTimePoint()).GetSeconds() * 1e6)) };
-            //std::filesystem::last_write_time(ToPath(path), clock, ec);
-            //if (ec)
-            //{
-            //    auto message = ec.message();
-            //    BLAZE_LOG_DEBUG("std::filesystem::last_write_time given path \"{}\" returned a error: \"{}\"", path, StringView(message.data(), message.size()));
-            //}
+            using FileTime = std::filesystem::file_time_type;
+            FileTime tp{ FileTime::duration{ static_cast<FileTime::rep>(timePoint.GetTicks()) } };
+
+            std::error_code ec;
+            std::filesystem::last_write_time(ToPath(path), tp, ec);
+            if (ec)
+            {
+                auto message = ec.message();
+                BLAZE_LOG_ERROR("std::filesystem::last_write_time given path \"{}\" returned a error: \"{}\"", path, StringView(message.data(), message.size()));
+                return;
+            }
         }
     }
 }

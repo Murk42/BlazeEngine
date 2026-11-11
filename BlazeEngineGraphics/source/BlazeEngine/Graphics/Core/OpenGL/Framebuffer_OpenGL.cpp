@@ -34,7 +34,7 @@ namespace Blaze::Graphics::OpenGL
 		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + colorAttachmentIndex, GL_RENDERBUFFER, renderbuffer.GetHandle());
 		//glNamedFramebufferRenderbuffer(id, GL_COLOR_ATTACHMENT0 + colorAttachmentIndex, GL_RENDERBUFFER, renderbuffer.GetHandle());
 	}
-	void Framebuffer_OpenGL::SetColorAttachment(uint colorAttachmentIndex, OpenGL::Texture2D& texture)
+	void Framebuffer_OpenGL::SetColorAttachment(uint colorAttachmentIndex, OpenGL::Texture2D_OpenGL& texture)
 	{
 		if (id == 0)
 		{
@@ -63,7 +63,7 @@ namespace Blaze::Graphics::OpenGL
 
 		glNamedFramebufferRenderbuffer(id, _attachment, GL_RENDERBUFFER, renderbuffer.GetHandle());
 	}
-	void Framebuffer_OpenGL::SetAttachment(OpenGL::FramebufferAttachment attachment, OpenGL::Texture2D& texture)
+	void Framebuffer_OpenGL::SetAttachment(OpenGL::FramebufferAttachment attachment, OpenGL::Texture2D_OpenGL& texture)
 	{
 		if (id == 0)
 		{

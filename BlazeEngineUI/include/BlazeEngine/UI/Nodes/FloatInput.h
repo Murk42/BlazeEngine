@@ -1,23 +1,21 @@
 #pragma once
-#include "BlazeEngine/UI/Common/TextInputBase.h"
-#include <functional>
+#include "BlazeEngine/UI/Nodes/TextInputBase.h"
 
 namespace Blaze::UI::Nodes
 {
 	class FloatInput : public TextInputBase
 	{
 	public:
-		FloatInput();
-		FloatInput(Node& parent, const UI::NodeTransform& transform);
-		FloatInput(Node& parent, const UI::NodeTransform& transform, const TextStyle& textStyle, float value);
+		Signaler<float> ValueEntered;
 
-		float GetValue() const { return value; }
+		FloatInput(Node& parent, const NodeTransform& transform = { }, float value = 0.0f, StyleID textStyleID = { }, u8String emptyText = { }, StyleID emptyTextStyleID = { });
+		~FloatInput() override;
 
-		void SetValueEnteredCallback(std::function<void(float)> callback);
-	private:
-		std::function<void(float)> callback;
-		float value;
+		inline float GetEnteredValue() const { return enteredValue; }
+	protected:
+		float enteredValue;
 
-		void TextEntered() override;
+		void OnTextEntered(u8String& text) override;
+		void OnTextDiscarded(u8String& text) override;
 	};
 }

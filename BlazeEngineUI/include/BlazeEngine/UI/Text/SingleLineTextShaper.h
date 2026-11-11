@@ -7,17 +7,17 @@ namespace Blaze::UI::Text
 	class SingleLineTextShaper : public TextShaper
 	{
 	public:
-		SingleLineTextShaper(u8StringView textContext, const Nodes::TextStyle& textStyle);
+		SingleLineTextShaper(u8StringView textContext, const TextStyle& textStyle);
 		~SingleLineTextShaper() override;
 
-		virtual Array<ShapedString> Shape(u8StringView text) override;
-		ShapedString ShapeSingleLine(u8StringView text);
+		virtual Array<ShapedString> Shape(u8StringView text) const override;
+		ShapedString ShapeSingleLine(u8StringView text) const;
 
 		inline u8StringView GetTextContext() const { return textContext; }
-		inline const Nodes::TextStyle& GetTextStyle() const { return textStyle; }
+		inline const TextStyle& GetTextStyle() const { return textStyle; }
 	private:
 		const u8StringView textContext;
-		const Nodes::TextStyle& textStyle;
+		const TextStyle& textStyle;
 		void* fontHandle;
 	};
 }

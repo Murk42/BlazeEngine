@@ -6,9 +6,10 @@
 
 namespace Blaze::Graphics::OpenGL
 {
+	class Texture2DArray_OpenGL;
 	class GraphicsBuffer;
 	class Texture1D;
-	class Texture2D;
+	class Texture2D_OpenGL;
 	class VertexArray;
 	class ShaderProgram;
 	class Renderbuffer;
@@ -41,7 +42,6 @@ namespace Blaze::Graphics::OpenGL
 		AdaptiveVSync
 	};
 
-
 	struct GraphicsContextProperties_OpenGL
 	{
 		uint majorVersion = 4;
@@ -61,36 +61,27 @@ namespace Blaze::Graphics::OpenGL
 		bool doubleBuffer = true;
 		bool framebufferSRGBCapable = false;
 		bool useSeparateInitWindow = false;
-
-		//If not using a separate init window these are the options the init window will be created with. The
-		//first render window that is created by the user will use immutable window options provided in this
-		//variable (e.g. utility window, transparent window)
-		WindowCreateOptions initWindowCreateOptions = { };
 	};
 
 	//Not moveable because external references to the object might be invalidated
 	class BLAZE_API GraphicsContext_OpenGL : public GraphicsContext
 	{
 	public:
-		/*Parity*/GraphicsContext_OpenGL();
-		/*Parity*/~GraphicsContext_OpenGL() override;
+		GraphicsContext_OpenGL(RenderWindow_OpenGL& window, const GraphicsContextProperties_OpenGL& properties = { });
+		~GraphicsContext_OpenGL() override;
 
-		/*Parity*/inline StringView GetImplementationName() const override final { return "OpenGL"; }
+		RenderWindow* GetRenderWindow() const override final;
+		inline StringView GetImplementationName() const override final { return "OpenGL"; }
 
-		GraphicsContext_OpenGL(const GraphicsContextProperties_OpenGL& properties);
+		Handle<Texture2D> CreateTexture() override;
 
 		void MakeContextActive();
-		void SetActiveRenderWindow(RenderWindow_OpenGL&);
 
-		inline void* GetActiveWindowHandle() const { return activeWindowHandle; }
 		inline void* GetSDLOpenGLContext() const { return SDLOpenGLContext; }
 
 		void SelectTexture(const OpenGL::Texture1D*);
-		void SelectTexture(const OpenGL::Texture2D*);
-		//void SelectTexture(OpenGL::Texture2DArray*);
-		//void SelectTexture(OpenGL::TextureCubemap*);
-		//void SelectTexture(OpenGL::Texture3D*);
-		//void SelectTexture(OpenGL::TextureBuffer*);
+		void SelectTexture(const OpenGL::Texture2D_OpenGL*);
+		void SelectTexture(const OpenGL::Texture2DArray_OpenGL*);
 		void SelectVertexBuffer(const OpenGL::GraphicsBuffer* buffer);
 		void SelectUniformBuffer(const OpenGL::GraphicsBuffer* buffer);
 		void SelectVertexArray(const OpenGL::VertexArray* vertexArray);
@@ -107,7 +98,7 @@ namespace Blaze::Graphics::OpenGL
 		void BindUniformBufferRange(const OpenGL::GraphicsBuffer& buffer, uint bindingPoint, uint offset, uint size);
 		void SetShaderUniformBlockBindingPoint(const ShaderProgram& program, uintMem uniformBlockIndex, uint bindingPoint);
 
-		void SelectImage(uint slot, const OpenGL::Texture2D& texture, uint level, OpenGL::ImageAccess access, OpenGL::ImageFormat format);
+		void SelectImage(uint slot, const OpenGL::Texture2D_OpenGL& texture, uint level, OpenGL::ImageAccess access, OpenGL::ImageFormat format);
 		void SelectImage(uint slot, const OpenGL::Texture1D& texture, uint level, OpenGL::ImageAccess access, OpenGL::ImageFormat format);
 
 		void SetRenderArea(Vec2i pos, Vec2u size);
@@ -139,25 +130,22 @@ namespace Blaze::Graphics::OpenGL
 		void RenderInstancedPrimitiveArray(OpenGL::PrimitiveType type, uintMem firstVertexIndex, uintMem vertexCount, uintMem firstInstanceIndex, uintMem instanceCount);
 		void RenderPrimitiveArray(OpenGL::PrimitiveType type, uintMem firstVertexIndex, uintMem vertexCount);
 
-		void BlitFramebuffer(FramebufferBase_OpenGL& writeFramebuffer, FramebufferBase_OpenGL& readFramebuffer, Vec2i dstP1, Vec2i dstP2, Vec2i srcP1, Vec2i srcP2, bool copyColor, bool copyDepth, bool copyStencil, OpenGL::TextureSampling sampling);
+		void BlitFramebuffer(FramebufferBase_OpenGL& writeFramebuffer, FramebufferBase_OpenGL& readFramebuffer, Vec2i dstP1, Vec2i dstP2, Vec2i srcP1, Vec2i srcP2, bool copyColor, bool copyDepth, bool copyStencil, TextureFiltering sampling);
 
 		void DispatchCompute(uint x, uint y, uint z);
 
 		void Flush();
 		void MemoryBarrier();
 
-		void* CreateWindow(const WindowCreateOptions& options);
-		void RetrieveWindow(Window& window);
-
 		static bool IsExtensionSupported(StringView name);
 	private:
 		GraphicsContextProperties_OpenGL properties;
 
+		RenderWindow_OpenGL* window;
 		void* SDLOpenGLContext;
 
-		void* initWindowHandle;
-		void* activeWindowHandle;
+		Window::DestructionEvent::Subscription windowDestructionSubscription;
 
-		void ActiveWindowDestroyed(const Window::DestructionEvent& event);
+		void WindowDestroyed(const Window::DestructionEvent& event);
 	};
 }

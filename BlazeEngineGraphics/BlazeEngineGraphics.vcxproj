@@ -27,7 +27,9 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="source\BlazeEngine\Graphics\App\GraphicsAppRuntimeThread.cpp" />
+    <ClCompile Include="source\BlazeEngine\Graphics\Core\OpenGL\OpenGLWrapper\Textures\OpenGLTexture2DArray.cpp" />
+    <ClCompile Include="source\BlazeEngine\Graphics\Core\RenderWindow.cpp" />
+    <ClCompile Include="source\BlazeEngine\Graphics\Core\GraphicsContext.cpp" />
     <ClCompile Include="source\BlazeEngine\Graphics\Common\BasicIndexedMesh.cpp" />
     <ClCompile Include="source\BlazeEngine\Graphics\Core\OpenGL\FramebufferBase_OpenGL.cpp" />
     <ClCompile Include="source\BlazeEngine\Graphics\Renderers\OpenGL\BufferedRendererBase_OpenGL.cpp" />
@@ -72,11 +74,14 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\BlazeEngine\BlazeEngineGraphics.h" />
-    <ClInclude Include="include\BlazeEngine\Graphics\App\GraphicsAppLayer.h" />
-    <ClInclude Include="include\BlazeEngine\Graphics\App\GraphicsAppRuntimeThread.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\BlazeEngineGraphics.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\Core\FramebufferBase.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\Core\GraphicsContext.h" />
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\OpenGL\IExternalBufferRenderer_OpenGL.h" />
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\OpenGL\OpenGLWrapper\Textures\OpenGLTexture2DArray.h" />
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\RenderWindow.h" />
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\Texture2D.h" />
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\Texture2DArray.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\GraphicsAPI_OpenGL.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\Core\OpenGL\FramebufferBase_OpenGL.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\Core\OpenGL\RenderContext_OpenGL.h" />
@@ -90,7 +95,7 @@
     <ClInclude Include="include\BlazeEngine\Graphics\Renderers\PanelRenderer.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\Renderers\Quad2DRenderer.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\Core\RenderContext.h" />
-    <ClInclude Include="include\BlazeEngine\Graphics\Core\RendererBase.h" />
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\IRenderer.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\Core\RendererRegistry.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\Renderers\TexturedRectRenderer.h" />
     <ClInclude Include="include\BlazeEngine\Graphics\Common\BasicIndexedMesh.h" />
@@ -131,9 +136,6 @@
     <None Include="source\BlazeEngine\Graphics\Shaders\OpenGL\texturedRect.vert">
       <FileType>Document</FileType>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <Natvis Include="BlazeEngineGraphicsNodeView.natvis" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

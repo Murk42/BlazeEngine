@@ -1,11 +1,9 @@
-#include "pch.h"
 #include "BlazeEngine/UI/Debug/UIDebugScreen.h"
-#include "BlazeEngine/Runtime/IO/Input.h"
 
 namespace Blaze
 {
-	UIDebugScreen::UIDebugScreen(UI::FontManager& fontManager)
-		: fontManager(fontManager)
+	UIDebugScreen::UIDebugScreen(UI::Engine& engine, UI::FontManager& fontManager)
+		: Screen(engine), fontManager(fontManager)
 	{
 		titleLabel.SetBlocksHitTestFlag(false);
 		mouseInfo.SetBlocksHitTestFlag(false);
@@ -15,21 +13,7 @@ namespace Blaze
 
 		toggleButton.SetPressedCallback([&]() { HUD.SetEnabledFlag(!HUD.GetNodeEnabledFlag()); });
 	}
-	inline void UIDebugScreen::HUDEnabledStateChanged(const NodeEnabledStateChangedEvent& event)
-	{
-		if (HUD.IsEnabled())
-		{
-			titleLabel.SetText("Debug layer - ON");
-			mouseInfoPanel.Enable();
-			mouseInfo.Enable();
-		}
-		else
-		{
-			titleLabel.SetText("Debug layer - OFF");
-			mouseInfoPanel.Disable();
-			mouseInfo.Disable();
-		}
-	}
+	/*
 	void UIDebugScreen::SetPointerData(const Map<Input::MouseID, UI::PointerData>& pointerData)
 	{
 		String string;
@@ -48,7 +32,7 @@ namespace Blaze
 
 				string += Format("Mouse \"{}\" (id {})\n", mouseName, StringView::Parse(pair.key.GetNumberID()));
 
-				UI::InputNode* capturingNode = pair.value.GetCapturingNode();
+				UI::InputComponent* capturingNode = pair.value.GetCapturingNode();
 
 				string += Format("Pos: ({.1f}, {.1f})\n", pair.value.GetPos().x, pair.value.GetPos().y);
 
@@ -76,5 +60,5 @@ namespace Blaze
 		}
 
 		mouseInfo.SetText(string);
-	}
+	}*/
 }

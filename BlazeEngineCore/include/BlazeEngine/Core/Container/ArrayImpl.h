@@ -2,6 +2,7 @@
 #include "BlazeEngine/Core/Container/ArrayIterator.h"
 #include "BlazeEngine/Core/Debug/Logger.h"
 #include <memory>
+#include "Array.h"
 
 namespace Blaze
 {
@@ -188,7 +189,7 @@ namespace Blaze
 	}
 	template<typename T, AllocatorType Allocator>
 	template<typename ...Args> requires IsConstructibleFrom<T, Args...>
-	inline auto Array<T, Allocator>::AddAt(uintMem index, Args && ...args) -> Iterator requires std::move_constructible<StoredType>
+	inline auto Array<T, Allocator>::AddAt(uintMem index, Args && ...args) -> Iterator requires std::move_constructible<StoredType> && std::is_move_assignable_v<StoredType>
 	{
 #ifdef BLAZE_INVALID_ITERATOR_CHECK
 		if (index > count)
@@ -197,7 +198,7 @@ namespace Blaze
 		if (index == count)
 			return AddBack(std::forward<Args>(args)...);
 
-		if (auto newPtr = ReallocateUnsafe(count + 1))
+		if (auto newPtr = ReallocateUnsafe(count + 1); newPtr)
 		{
 			//Firstly construct the new element (explained in the AddBack method)
 			std::construct_at(newPtr + index, std::forward<Args>(args)...);
@@ -253,7 +254,7 @@ namespace Blaze
 	}
 	template<typename T, AllocatorType Allocator>
 	template<typename ...Args> requires IsConstructibleFrom<T, Args...>
-	inline auto Array<T, Allocator>::AddAt(Iterator it, Args && ...args) -> Iterator requires std::move_constructible<StoredType>
+	inline auto Array<T, Allocator>::AddAt(Iterator it, Args && ...args) -> Iterator requires std::move_constructible<StoredType>&& std::is_move_assignable_v<StoredType>
 	{
 		return AddAt(it.Ptr() - ptr, std::forward<Args>(args)...);
 	}
@@ -457,7 +458,7 @@ namespace Blaze
 		if (index > count)
 		{
 			BLAZE_LOG_FATAL("Trying to add an element outside the array");
-			return;
+			return { };
 		}
 #endif
 
@@ -474,7 +475,7 @@ namespace Blaze
 
 		count = index;
 
-		return Array<T, Allocator>(oldCount - count, [oldPtr, index](T* ptr, uintMem i) {
+		return Array<T, Allocator>(oldCount - count, [oldPtr, index](StoredType* ptr, uintMem i) {
 			std::construct_at(ptr, std::move(*(oldPtr + index + i)));
 			});
 	}
@@ -546,6 +547,79 @@ namespace Blaze
 		EraseAt(it.Ptr() - ptr);
 	}
 	template<typename T, AllocatorType Allocator>
+	inline bool Array<T, Allocator>::Erase(const T& value) requires std::equality_comparable<StoredType>
+	{
+		if (auto it = FindIterator(value); !it.IsNull())
+		{
+			EraseAt(it);
+			return true;
+		}
+
+		return false;
+	}
+	template<typename T, AllocatorType Allocator>
+	inline void Array<T, Allocator>::Splice(uintMem index, uintMem eraseCount) requires std::is_move_assignable_v<StoredType> || std::is_move_constructible_v<StoredType>
+	{
+#ifdef BLAZE_INVALID_ITERATOR_CHECK
+		if (index > count || eraseCount > count - index)
+			BLAZE_LOG_FATAL("Trying to erase an element outside the array");
+#endif
+
+		if (eraseCount == 0)
+			return;
+
+		if (eraseCount == count)
+		{
+			Clear();
+			return;
+		}
+
+		if (auto newPtr = ReallocateUnsafe(count - eraseCount))
+		{
+			for (uintMem i = 0; i < index; ++i)
+				std::construct_at(newPtr + i, std::move(ptr[i]));
+
+			for (uintMem i = index; i < count - eraseCount; ++i)
+				std::construct_at(newPtr + i, std::move(ptr[i + eraseCount]));
+
+			std::destroy_n(ptr, count);
+			allocator.Free(ptr);
+			ptr = newPtr;
+		}
+		else
+		{
+			if constexpr (std::is_move_assignable_v<StoredType>)
+			{
+				for (uintMem i = index; i < count - eraseCount; ++i)
+					ptr[i] = std::move(ptr[i + eraseCount]);
+			}
+			else
+			{
+				for (uintMem i = index; i < count - eraseCount; ++i)
+				{
+					std::destroy_at(ptr + i);
+					std::construct_at(ptr + i, std::move(ptr[i + eraseCount]));
+				}
+			}
+
+			std::destroy_n(ptr + count - eraseCount, eraseCount);
+		}
+
+		count -= eraseCount;
+	}
+	template<typename T, AllocatorType Allocator>
+	template<typename Callable> requires std::invocable<Callable, const T&>&& std::convertible_to<std::invoke_result_t<Callable, const T&>, bool>
+	inline bool Array<T, Allocator>::EraseIf(const Callable& callable)
+	{
+		if (auto it = FindIterator<Callable>(callable); !it.IsNull())
+		{
+			EraseAt(it);
+			return true;
+		}
+
+		return false;
+	}
+	template<typename T, AllocatorType Allocator>
 	template<typename ...Args> requires IsConstructibleFrom<T, Args...>
 	inline void Array<T, Allocator>::Resize(uintMem newCount, Args&& ...args) requires std::move_constructible<StoredType>
 	{
@@ -586,8 +660,8 @@ namespace Blaze
 		count = newCount;
 	}
 	template<typename T, AllocatorType Allocator>
-	template<typename F> requires std::invocable<F, typename Array<T, Allocator>::StoredType*, uintMem>
-	void Array<T, Allocator>::ResizeWithFunction(uintMem newCount, const F& constructFunction) requires std::move_constructible<StoredType>
+	template<typename F> requires std::invocable<F, typename Array<T, Allocator>::template StoredType*, uintMem>
+	inline void Array<T, Allocator>::ResizeWithFunction(uintMem newCount, const F& constructFunction) requires std::move_constructible<StoredType>
 	{
 		auto newPtr = ReallocateUnsafe(newCount);
 
@@ -626,7 +700,7 @@ namespace Blaze
 		count = newCount;
 	}
 	template<typename T, AllocatorType Allocator>
-	void Array<T, Allocator>::ReserveExactly(uintMem reservedCount)
+	inline void Array<T, Allocator>::ReserveExactly(uintMem reservedCount)
 	{
 		if (auto newPtr = ReallocateUnsafe(reservedCount))
 		{
@@ -643,7 +717,7 @@ namespace Blaze
 		}
 	}
 	template<typename T, AllocatorType Allocator>
-	void Array<T, Allocator>::ReserveAdditional(uintMem reservedCount) requires IsConstructibleFrom<T, T&&>
+	inline void Array<T, Allocator>::ReserveAdditional(uintMem reservedCount) requires IsConstructibleFrom<T, T&&>
 	{
 		if (auto newPtr = ReallocateUnsafe(count + reservedCount))
 		{
@@ -655,6 +729,96 @@ namespace Blaze
 
 			ptr = newPtr;
 		}
+	}
+	template<typename T, AllocatorType Allocator>
+	inline uintMem Array<T, Allocator>::Find(const T& value) const requires std::equality_comparable<StoredType>
+	{
+		for (uintMem i = 0; i < count; ++i)
+			if (ptr[i] == static_cast<const StoredType&>(value))
+				return i;
+		return count;
+	}
+	template<typename T, AllocatorType Allocator>
+	template<typename M, typename C> requires std::equality_comparable<M>
+	inline uintMem Array<T, Allocator>::Find(const M C::* memberToCompare, const M& value)
+{
+	for (uintMem i = 0; i < count; ++i)
+		if (ptr[i].*memberToCompare == value)
+			return i;
+	return count;
+}
+	template<typename T, AllocatorType Allocator>
+	template<typename Callable> requires std::invocable<Callable, const T&>&& std::convertible_to<std::invoke_result_t<Callable, const T&>, bool>
+	inline uintMem Array<T, Allocator>::Find(const Callable& callable) const
+	{
+		for (uintMem i = 0; i < count; ++i)
+			if (callable(ptr[i]))
+				return i;
+		return count;
+	}
+	template<typename T, AllocatorType Allocator>
+	inline auto Array<T, Allocator>::FindIterator(const T& value) -> Iterator requires std::equality_comparable<StoredType>
+	{
+		StoredType* end = ptr + count;
+		for (auto it = ptr; it != end; ++it)
+			if (*it == static_cast<const StoredType&>(value))
+				return Iterator(it);
+
+		return Iterator();
+	}
+	template<typename T, AllocatorType Allocator>
+	template<typename M, typename C> requires std::equality_comparable<M>
+	inline auto Blaze::Array<T, Allocator>::FindIterator(const M C::* memberToCompare, const M& value) -> Iterator
+{
+	StoredType* end = ptr + count;
+	for (auto it = ptr; it != end; ++it)
+		if (it->*memberToCompare == value)
+			return Iterator(it);
+
+	return Iterator();
+}
+	template<typename T, AllocatorType Allocator>
+	template<typename Callable> requires std::invocable<Callable, const T&>&& std::convertible_to<std::invoke_result_t<Callable, const T&>, bool>
+	inline auto Array<T, Allocator>::FindIterator(const Callable& callable) -> Iterator
+	{
+		StoredType* end = ptr + count;
+		for (auto it = ptr; it != end; ++it)
+			if (callable(*it))
+				return Iterator(it);
+
+		return Iterator();
+	}
+	template<typename T, AllocatorType Allocator>
+	inline auto Array<T, Allocator>::FindIterator(const T& value) const -> ConstIterator requires std::equality_comparable<StoredType>
+	{
+		const StoredType* end = ptr + count;
+		for (auto it = ptr; it != end; ++it)
+			if (*it == static_cast<const StoredType&>(value))
+				return ConstIterator(it);
+
+		return ConstIterator();
+	}
+	template<typename T, AllocatorType Allocator>
+	template<typename M, typename C> requires std::equality_comparable<M>
+	inline auto Blaze::Array<T, Allocator>::FindIterator(const M C::* memberToCompare, const M& value) const -> ConstIterator
+{
+	const StoredType* end = ptr + count;
+	for (auto it = ptr; it != end; ++it)
+		if (it->*memberToCompare == value)
+			return ConstIterator(it);
+
+	return ConstIterator();
+}
+	template<typename T, AllocatorType Allocator>
+	template<typename Callable> requires std::invocable<Callable, const T&>&& std::convertible_to<std::invoke_result_t<Callable, const T&>, bool>
+	inline auto Array<T, Allocator>::FindIterator(const Callable& callable) const -> ConstIterator
+	{
+		const StoredType* end = ptr + count;
+		for (auto it = ptr; it != end; ++it)
+			if (callable(*it))
+				return ConstIterator(it);
+
+		return ConstIterator();
 	}
 	template<typename T, AllocatorType Allocator>
 	inline T& Array<T, Allocator>::operator[](uintMem i)

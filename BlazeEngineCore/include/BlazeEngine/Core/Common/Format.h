@@ -3,7 +3,7 @@
 #include "BlazeEngine/Core/String/String.h"
 #include "BlazeEngine/Core/String/UnicodeChar.h"
 #include "BlazeEngine/Core/Common/Tuple.h"
-#include "BlazeEngine/Core/Type/IntegerTraits.h"
+#include "BlazeEngine/Core/Type/NumberTraits.h"
 
 namespace Blaze
 {

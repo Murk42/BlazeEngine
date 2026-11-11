@@ -29,9 +29,17 @@ namespace Blaze::UI::Text
 			Vec2f size;
 		};
 
+		TextLayoutMetadata() = default;
+		TextLayoutMetadata(const TextLayoutMetadata& other) = default;
+		TextLayoutMetadata(TextLayoutMetadata&& other) noexcept = default;
+		TextLayoutMetadata(const TextShaper& textShaper, u8StringView text, const TextStyle& style);
+		TextLayoutMetadata(ArrayView<ShapedString> shapedLines, const TextStyle& style);
+		~TextLayoutMetadata() = default;
+
 		void Clear();
 
-		void UpdateLayoutData(ArrayView<ShapedString> shapedLines, const Nodes::TextStyle& style);
+		void Setup(const TextShaper& textShaper, u8StringView text, const TextStyle& style);
+		void Setup(ArrayView<ShapedString> shapedLines, const TextStyle& style);
 
 		/*
 			\param pos     position in text space
@@ -54,13 +62,16 @@ namespace Blaze::UI::Text
 
 		inline uintMem GetLineCount() const { return lineData.Count(); }
 		inline uintMem GetGlyphCount() const { return glyphData.Count(); }
+
+		TextLayoutMetadata& operator=(const TextLayoutMetadata& other) = default;
+		TextLayoutMetadata& operator=(TextLayoutMetadata&& other) noexcept = default;
 	private:
 		Array<GlyphLayoutData> glyphData;
 		Array<CharacterLayoutData> characterData;
 		Array<LineLayoutData> lineData;
 
-		void UpdateLineLayout(ArrayView<ShapedString> shapedLines, const Nodes::TextStyle& style);
-		void UpdateCharacterLayout(ArrayView<ShapedString> shapedLines, const Nodes::TextStyle& style);
-		void UpdateGlyphLayout(ArrayView<ShapedString> shapedLines, const Nodes::TextStyle& style);
+		void UpdateLineLayout(ArrayView<ShapedString> shapedLines, const TextStyle& style);
+		void UpdateCharacterLayout(ArrayView<ShapedString> shapedLines, const TextStyle& style);
+		void UpdateGlyphLayout(ArrayView<ShapedString> shapedLines, const TextStyle& style);
 	};
 }

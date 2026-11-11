@@ -1,6 +1,7 @@
 #pragma once
-#include "BlazeEngine/Runtime/IO/Window.h"
-#include "RenderWindowFramebuffer_OpenGL.h"
+#include "BlazeEngine/Graphics/Core/RenderWindow.h"
+#include "BlazeEngine/Graphics/Core/OpenGL/GraphicsContext_OpenGL.h"
+#include "BlazeEngine/Graphics/Core/OpenGL/RenderWindowFramebuffer_OpenGL.h"
 
 namespace Blaze::Graphics::OpenGL
 {
@@ -15,29 +16,27 @@ namespace Blaze::Graphics::OpenGL
 			Generally the first created render window for the given graphics context is made current, except if
 			the graphics context was created with useSeparateInitWindow equal to true
 		*/
-		bool makeCurrent = true;
 	};
 
-	class BLAZE_API RenderWindow_OpenGL : public Window
+	class BLAZE_API RenderWindow_OpenGL : public RenderWindow
 	{
 	public:
-		/*
-			The render window should be made active on the graphicsContext before rendering.
-		*/
-		/*Parity*/RenderWindow_OpenGL(GraphicsContext_OpenGL& graphicsContext, WindowCreateOptions windowOptions, RenderWindowOptions_OpenGL options = { });
-		/*Parity*/~RenderWindow_OpenGL();
+		RenderWindow_OpenGL(const WindowCreateOptions& windowOptions = { }, const RenderWindowOptions_OpenGL& options = { });
+		~RenderWindow_OpenGL() override;
 
-		void Destroy() override;
+		RenderWindowFramebuffer_OpenGL& AcquireNextFramebuffer(Semaphore_OpenGL* semaphore = nullptr);
+		void PresentFramebuffer(RenderWindowFramebuffer_OpenGL& framebuffer, ArrayView<Semaphore_OpenGL*> waitSemaphores = { });
 
-		/*Parity*/RenderWindowFramebuffer_OpenGL& AcquireNextFramebuffer(Semaphore_OpenGL* semaphore = nullptr);
-		/*Parity*/void PresentFramebuffer(RenderWindowFramebuffer_OpenGL& framebuffer, ArrayView<Semaphore_OpenGL*> waitSemaphores = { });
-
-		/*Parity*/inline GraphicsContext_OpenGL& GetGraphicsContext() { return *graphicsContext; }
+		inline GraphicsContext_OpenGL* GetGraphicsContext() override { return graphicsContext; }
+		Handle<GraphicsContext> CreateGraphicsContext() override;
 	private:
 		RenderWindowOptions_OpenGL options;
 		RenderWindowFramebuffer_OpenGL framebuffer;
 		GraphicsContext_OpenGL* graphicsContext;
 
 		void Resized(const Window::ResizedEvent& event);
+		EVENT_SUBSCRIPTION(RenderWindow_OpenGL, Resized, Window::resizedEventDispatcher);
+
+		friend class GraphicsContext_OpenGL;
 	};
 }

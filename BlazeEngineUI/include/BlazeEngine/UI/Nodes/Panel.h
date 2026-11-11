@@ -1,33 +1,29 @@
 #pragma once
 #include "BlazeEngine/Core/Event/EventMemberFunctionTie.h"
-#include "BlazeEngine/UI/Graphics/RenderUnits/PanelRenderUnit.h"
-#include "BlazeEngine/UI/Graphics/RenderableNode.h"
+#include "BlazeEngine/UI/Components/PanelRenderComponent.h"
 
 namespace Blaze::UI::Nodes
 {
-	class BLAZE_API Panel :
-		public Node,
-		public RenderableNode
+	class BLAZE_API Panel : public Node
 	{
 	public:
-		Panel();
-		Panel(Node& parent, const NodeTransform& transform, const PanelStyle& style = {});
-		~Panel();
+		Panel(Node& parent, const NodeTransform& transform = { }, StyleID styleID = { });
+		~Panel() override;
 
-		void SetStyle(const PanelStyle& style);
-		PanelStyle GetStyle() const;
+		void SetStyle(StyleID styleID);
+		inline const PanelStyle& GetStyle() const { return panelRenderComponent.GetStyle(); }
 
 		void SetBlocksHitTestFlag(bool blocksHitTest);
-		inline bool GetBlocksHitTestFlag(bool blocksHitTest) { return blocksHitTest; }
-
-		RenderUnitBase* GetRenderUnit(uintMem index) override;
+		inline bool GetBlocksHitTestFlag() { return blocksHitTest; }
 
 		HitStatus HitTest(Vec2f screenPosition) override;
+		void UpdateStyles(StyleManager& styleManager) override;
 	private:
-		PanelRenderUnit renderUnit;
+		PanelRenderComponent panelRenderComponent{ *this };
+		StyleID styleID;
 		bool blocksHitTest;
 
-		void FinalTransformUpdatedEvent(const Node::FinalTransformUpdatedEvent& event);
-		EVENT_MEMBER_FUNCTION(Panel, FinalTransformUpdatedEvent, finalTransformUpdatedEventDispatcher);
+		void FinalTransformUpdated(Node& node);
+		SIGNAL_SUBSCRIPTION(Panel, FinalTransformUpdated, Node::FinalTransformUpdated);
 	};
 }

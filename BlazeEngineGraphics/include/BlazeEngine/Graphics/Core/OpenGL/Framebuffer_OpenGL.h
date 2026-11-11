@@ -7,11 +7,8 @@
 namespace Blaze::Graphics::OpenGL
 {
 	class Renderbuffer;
-	class Texture2D;
-}
+	class Texture2D_OpenGL;
 
-namespace Blaze::Graphics::OpenGL
-{
 	struct FramebufferDrawBufferInfo
 	{
 		uint drawBufferIndex;
@@ -31,9 +28,9 @@ namespace Blaze::Graphics::OpenGL
 		inline Vec2u GetSize() const override { return size; }
 
 		void SetColorAttachment(uint colorAttachmentIndex, OpenGL::Renderbuffer& renderbuffer);
-		void SetColorAttachment(uint colorAttachmentIndex, OpenGL::Texture2D& texture);
+		void SetColorAttachment(uint colorAttachmentIndex, OpenGL::Texture2D_OpenGL& texture);
 		void SetAttachment(OpenGL::FramebufferAttachment attachment, OpenGL::Renderbuffer& renderbuffer);
-		void SetAttachment(OpenGL::FramebufferAttachment attachment, OpenGL::Texture2D& texture);
+		void SetAttachment(OpenGL::FramebufferAttachment attachment, OpenGL::Texture2D_OpenGL& texture);
 		OpenGL::FramebufferStatus GetStatus() const;
 
 		void SetDrawBuffer(uint colorAttachmentIndex);

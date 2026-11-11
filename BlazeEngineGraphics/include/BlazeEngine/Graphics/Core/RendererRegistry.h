@@ -3,33 +3,13 @@
 #include "BlazeEngine/Core/Type/TypeTraits.h"
 #include "BlazeEngine/Core/Container/Map.h"
 #include "BlazeEngine/Core/Container/ArrayView.h"
-#include "BlazeEngine/Graphics/Core/RendererBase.h"
+#include "BlazeEngine/Graphics/Core/IRenderer.h"
 
 namespace Blaze::Graphics
 {
 	class RendererRegistry
 	{
 	public:
-		RendererRegistry() = default;
-		RendererRegistry(const RendererRegistry& other) = default;
-		RendererRegistry(RendererRegistry&& other) noexcept = default;
-		RendererRegistry(ArrayView<RendererBase&> renderers);
-		template<IsDerivedFrom<RendererBase> ... R>
-		RendererRegistry(R& ... renderers);
-
-		template<IsDerivedFrom<RendererBase> T>
-		void RegisterRenderer(T& renderer, StringView name = { });
-		void RegisterRenderer(RendererBase& renderer, StringView name = { });
-
-		template<IsDerivedFrom<RendererBase> T>
-		T* GetRenderer(const StringView& name) const;
-		template<IsDerivedFrom<RendererBase> T>
-		T* GetRenderer() const;
-		RendererBase* GetRenderer(uint64 type, const StringView& name) const;
-
-		RendererRegistry& operator=(const RendererRegistry& other) = default;
-		RendererRegistry& operator=(RendererRegistry&& other) noexcept = default;
-	private:
 		struct Key
 		{
 			uint64 type;
@@ -37,31 +17,54 @@ namespace Blaze::Graphics
 
 			uint64 Hash() const;
 
-			bool operator==(const Key& other) const;
-			bool operator!=(const Key& other) const;
+			bool operator==(const Key& other) const = default;
+			bool operator!=(const Key& other) const = default;
 		};
-		Map<Key, RendererBase&> renderers;
+
+		RendererRegistry() = default;
+		RendererRegistry(const RendererRegistry& other) = default;
+		RendererRegistry(RendererRegistry&& other) noexcept = default;
+		RendererRegistry(ArrayView<IRenderer&> renderers);
+		template<IsDerivedFrom<IRenderer> ... R>
+		RendererRegistry(R& ... renderers);
+
+		template<IsDerivedFrom<IRenderer> T>
+		void RegisterRenderer(T& renderer, StringView name = { });
+		void RegisterRenderer(IRenderer& renderer, StringView name = { });
+
+		template<IsDerivedFrom<IRenderer> T>
+		T* GetRenderer(const StringView& name) const;
+		template<IsDerivedFrom<IRenderer> T>
+		T* GetRenderer() const;
+		IRenderer* GetRenderer(uint64 type, const StringView& name) const;
+
+		inline const Map<Key, IRenderer&>& GetRenderers() const { return renderers; }
+
+		RendererRegistry& operator=(const RendererRegistry& other) = default;
+		RendererRegistry& operator=(RendererRegistry&& other) noexcept = default;
+	private:
+		Map<Key, IRenderer&> renderers;
 	};
 
-	template<IsDerivedFrom<RendererBase> ... R>
+	template<IsDerivedFrom<IRenderer> ... R>
 	inline RendererRegistry::RendererRegistry(R& ... renderers)
 		: RendererRegistry()
 	{
 		(RegisterRenderer(renderers), ...);
 	}
-	template<IsDerivedFrom<RendererBase> T>
+	template<IsDerivedFrom<IRenderer> T>
 	inline void RendererRegistry::RegisterRenderer(T& renderer, StringView name)
 	{
-		RegisterRenderer(static_cast<RendererBase&>(renderer), name);
+		RegisterRenderer(static_cast<IRenderer&>(renderer), name);
 	}
-	template<IsDerivedFrom<RendererBase> T>
+	template<IsDerivedFrom<IRenderer> T>
 	inline T* RendererRegistry::GetRenderer(const StringView& name) const
 	{
-		return dynamic_cast<T*>(GetRenderer(RendererBase::GetTypeIDFor<T>(), name));
+		return dynamic_cast<T*>(GetRenderer(Blaze::GetTypeID<T>(), name));
 	}
-	template<IsDerivedFrom<RendererBase> T>
+	template<IsDerivedFrom<IRenderer> T>
 	inline T* RendererRegistry::GetRenderer() const
 	{
-		return dynamic_cast<T*>(GetRenderer(RendererBase::GetTypeIDFor<T>(), {}));
+		return dynamic_cast<T*>(GetRenderer(Blaze::GetTypeID<T>(), {}));
 	}
 }

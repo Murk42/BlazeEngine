@@ -2,7 +2,7 @@
 #include "BlazeEngine/Core/BlazeEngineCoreDefines.h"
 #include "BlazeEngine/Core/String/String.h"
 #include "BlazeEngine/Core/String/StringView.h"
-#include "BlazeEngine/Core/Time/TimePoint.h"
+#include "BlazeEngine/Core/Time/ProgramTimePoint.h"
 #include "BlazeEngine/Core/Debug/Callstack.h"
 
 namespace Blaze::Debug

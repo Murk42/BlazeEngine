@@ -174,7 +174,7 @@ namespace Blaze
 			\return Iterator pointing to the added element
 		*/
 		template<typename ... Args> requires IsConstructibleFrom<T, Args...>
-		Iterator AddAt(uintMem index, Args&& ... args) requires std::move_constructible<StoredType>;
+		Iterator AddAt(uintMem index, Args&& ... args) requires std::move_constructible<StoredType> && std::is_move_assignable_v<StoredType>;
 		/*
 			Adds a element before the element pointed by 'it' and constructs it using 'args', returns a iterator
 			to the added element. This function is avaiable if the type is move constructible and is
@@ -186,7 +186,7 @@ namespace Blaze
 			\return Iterator pointing to the added element
 		*/
 		template<typename ... Args> requires IsConstructibleFrom<T, Args...>
-		Iterator AddAt(Iterator it, Args&& ... args) requires std::move_constructible<StoredType>;
+		Iterator AddAt(Iterator it, Args&& ... args) requires std::move_constructible<StoredType>&& std::is_move_assignable_v<StoredType>;
 
 		/*
 			Appends all elements from 'other' to the end of the array. The elements are copied individually
@@ -244,6 +244,23 @@ namespace Blaze
 			\param it - iterator pointing to the element to remove
 		*/
 		void EraseAt(Iterator it) requires std::is_move_assignable_v<StoredType> || std::is_move_constructible_v<StoredType>;	
+		/*
+			Removes the first element equal to the 'value' argument
+
+			\param value - value that will be searched for
+			\returns True if an element was erased, false otherwise
+		*/
+		bool Erase(const T& value) requires std::equality_comparable<StoredType>;
+		template<typename Callable> requires std::invocable<Callable, const T&> && std::convertible_to<std::invoke_result_t<Callable, const T&>, bool>
+		bool EraseIf(const Callable& callable);
+
+		/*
+			Removed 'count' elements starting at 'index'
+
+			\param index - the starting position
+			\param count - the count of elements to erase
+		*/
+		void Splice(uintMem index, uintMem eraseCount) requires std::is_move_assignable_v<StoredType> || std::is_move_constructible_v<StoredType>;
 
 		/*
 			Resizes the array to 'newCount' elements. If the new count is smaller than the current count the
@@ -287,6 +304,33 @@ namespace Blaze
 			allocating new memory
 		*/
 		void ReserveAdditional(uintMem reserveCount) requires IsConstructibleFrom<T, T&&>;
+
+		
+		[[nodiscard]] uintMem Find(const T& value) const requires std::equality_comparable<StoredType>;
+
+		template<typename M, typename C = RemoveReference<T>> requires std::equality_comparable<M>
+		[[nodiscard]] uintMem Find(const M C::* memberToCompare, const M& value);
+
+		template<typename Callable> requires std::invocable<Callable, const T&> && std::convertible_to<std::invoke_result_t<Callable, const T&>, bool>
+		[[nodiscard]] uintMem Find(const Callable& callable) const;
+
+
+		[[nodiscard]] Iterator FindIterator(const T& value) requires std::equality_comparable<StoredType>;
+
+		template<typename M, typename C = RemoveReference<T>> requires std::equality_comparable<M>
+		[[nodiscard]] Iterator FindIterator(const M C::* memberToCompare, const M& value);
+
+		template<typename Callable> requires std::invocable<Callable, const T&>&& std::convertible_to<std::invoke_result_t<Callable, const T&>, bool>
+		[[nodiscard]] Iterator FindIterator(const Callable& callable);
+
+
+		[[nodiscard]] ConstIterator FindIterator(const T& value) const requires std::equality_comparable<StoredType>;
+
+		template<typename M, typename C = RemoveReference<T>> requires std::equality_comparable<M>
+		[[nodiscard]] ConstIterator FindIterator(const M C::* memberToCompare, const M& value) const;
+
+		template<typename Callable> requires std::invocable<Callable, const T&>&& std::convertible_to<std::invoke_result_t<Callable, const T&>, bool>
+		[[nodiscard]] ConstIterator FindIterator(const Callable& callable) const;
 
 		/*
 			\return A reference to the element with index 'i'. The array mustn't be empty

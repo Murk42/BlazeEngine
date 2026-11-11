@@ -1,5 +1,6 @@
 #pragma once
 #include "BlazeEngine/Core/BlazeEngineCoreDefines.h"
+#include "BlazeEngine/Core/Math/Vector.h"
 
 namespace Blaze
 {
@@ -764,25 +765,25 @@ namespace Blaze::Input
 
     struct KeyFrameState
     {
-        //This value is true if the key was pressed at least once between two Input::Update() calls
+        //This value is true if the key was pressed at least once between two Input::Setup() calls
         bool pressed;
-        //This value is true if the key was released at least once between two Input::Update() calls
+        //This value is true if the key was released at least once between two Input::Setup() calls
         bool released;
-        //This value is true if the key was down at one point between two Input::Update() calls
+        //This value is true if the key was down at one point between two Input::Setup() calls
         bool down;
-        //This value is true if the key was up at one point between two Input::Update() calls
+        //This value is true if the key was up at one point between two Input::Setup() calls
         bool up;
     };
     struct MouseButtonFrameState
     {
         uint8 combo;
-        //This value is true if the key was pressed at least once between two Input::Update() calls
+        //This value is true if the key was pressed at least once between two Input::Setup() calls
         bool pressed;
-        //This value is true if the key was released at least once between two Input::Update() calls
+        //This value is true if the key was released at least once between two Input::Setup() calls
         bool released;
-        //This value is true if the key was down at one point between two Input::Update() calls
+        //This value is true if the key was down at one point between two Input::Setup() calls
         bool down;
-        //This value is true if the key was up at one point between two Input::Update() calls
+        //This value is true if the key was up at one point between two Input::Setup() calls
         bool up;
     };
 }

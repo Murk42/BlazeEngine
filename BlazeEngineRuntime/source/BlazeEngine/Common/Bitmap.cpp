@@ -111,7 +111,7 @@ namespace Blaze
 		other.stride = 0;
 	}
 	Bitmap::Bitmap(const BitmapView& bitmapView, uintMem newStride)
-		: BitmapRef(bitmapView.GetSize(), bitmapView.GetPixelFormat(), bitmapView.GetPixelType(), newStride, nullptr)
+		: BitmapRef(bitmapView.GetSize(), bitmapView.GetColorFormat(), bitmapView.GetColorComponentType(), newStride, nullptr)
 	{
 		uintMem pixelSize = BitmapColorFormatComponentCount(format) * BitmapColorComponentTypeSize(type);
 		uintMem minimalStride = pixelSize * size.x;
@@ -323,7 +323,6 @@ namespace Blaze
 			return false;
 		}
 
-
 		bitmap.Create(size, format, type, image->pixels, image->bytes_per_line, flipVertically);
 
 		return true;
@@ -332,7 +331,7 @@ namespace Blaze
 	{
 		SailPixelFormat pixel_format;
 
-		if (!GetSailPixelFormat(bitmap.GetPixelFormat(), bitmap.GetPixelType(), pixel_format))
+		if (!GetSailPixelFormat(bitmap.GetColorFormat(), bitmap.GetColorComponentType(), pixel_format))
 			return false;
 
 		image.pixels = (void*)bitmap.GetPixels();
@@ -578,11 +577,11 @@ namespace Blaze
 
 	}
 	BitmapView::BitmapView(const Bitmap& bm)
-		: pixels(bm.GetPixels()), size(bm.GetSize()), format(bm.GetPixelFormat()), type(bm.GetPixelType()), stride(bm.GetStride())
+		: pixels(bm.GetPixels()), size(bm.GetSize()), format(bm.GetColorFormat()), type(bm.GetColorComponentType()), stride(bm.GetStride())
 	{
 	}
 	BitmapView::BitmapView(const BitmapRef& bm)
-		: pixels(bm.GetPixels()), size(bm.GetSize()), format(bm.GetPixelFormat()), type(bm.GetPixelType()), stride(bm.GetStride())
+		: pixels(bm.GetPixels()), size(bm.GetSize()), format(bm.GetColorFormat()), type(bm.GetColorComponentType()), stride(bm.GetStride())
 	{
 	}
 	BitmapView::BitmapView(const BitmapView& bm)
@@ -593,5 +592,25 @@ namespace Blaze
 	{
 		uintMem pixelSize = BitmapColorFormatComponentCount(format) * BitmapColorComponentTypeSize(type);
 		return BitmapRef(size, format, type, stride, (char*)pixels + offset.y * stride + offset.x * pixelSize);
+	}
+	BitmapView& BitmapView::operator=(const Bitmap& other)
+	{
+		pixels = other.GetPixels();
+		size = other.GetSize();
+		format = other.GetColorFormat();
+		type = other.GetColorComponentType();
+		stride = other.GetStride();
+
+		return *this;
+	}
+	BitmapView& BitmapView::operator=(const BitmapRef& other)
+	{
+		pixels = other.GetPixels();
+		size = other.GetSize();
+		format = other.GetColorFormat();
+		type = other.GetColorComponentType();
+		stride = other.GetStride();
+
+		return *this;
 	}
 }

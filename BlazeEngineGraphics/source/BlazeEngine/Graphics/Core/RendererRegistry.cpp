@@ -3,13 +3,13 @@
 
 namespace Blaze::Graphics
 {
-	RendererRegistry::RendererRegistry(ArrayView<RendererBase&> renderers)
+	RendererRegistry::RendererRegistry(ArrayView<IRenderer&> renderers)
 		: RendererRegistry()
 	{
 		for (auto& renderer : renderers)
 			RegisterRenderer(renderer);
 	}
-	void RendererRegistry::RegisterRenderer(RendererBase& renderer, StringView name)
+	void RendererRegistry::RegisterRenderer(IRenderer& renderer, StringView name)
 	{
 		Key key{ renderer.GetTypeID(), name };
 		auto it = renderers.Find(key);
@@ -19,7 +19,7 @@ namespace Blaze::Graphics
 
 		renderers.Insert(key, renderer);
 	}
-	RendererBase* RendererRegistry::GetRenderer(uint64 type, const StringView& name) const
+	IRenderer* RendererRegistry::GetRenderer(uint64 type, const StringView& name) const
 	{
 		Key key{ type, name };
 		auto it = renderers.Find(key);
@@ -32,13 +32,5 @@ namespace Blaze::Graphics
 	uint64 RendererRegistry::Key::Hash() const
 	{
 		return name.Hash() ^ Blaze::Hash<uint64>().Compute(type);
-	}
-	bool RendererRegistry::Key::operator==(const Key& other) const
-	{
-		return type == other.type && name == other.name;
-	}
-	bool RendererRegistry::Key::operator!=(const Key& other) const
-	{
-		return !(*this == other);
 	}
 }

@@ -39,6 +39,13 @@
 		</Expand>
 	</Type>
 
+	<Type Name="Blaze::ReferenceContainer&lt;*&gt;">
+		<DisplayString>{*ptr}</DisplayString>
+		<Expand>
+			<ExpandedItem>*ptr</ExpandedItem>
+		</Expand>
+	</Type>
+
 	<Type Name="Blaze::Queue&lt;*&gt;">
 		<DisplayString>{{ count={ head >= tail ? end - head + tail - begin : tail - head } }}</DisplayString>
 		<Expand>
@@ -455,7 +462,7 @@
 			<Synthetic Name="value" Condition="type == 11"><Expand><ExpandedItem>*reinterpret_cast&lt;$T12*&gt;(buffer)</ExpandedItem></Expand></Synthetic>
 		</Expand>
 </Type>
-	<Type Name="Blaze::Variant&lt;*,*,*,*,*,*,*,*,*,*,*,*,*,*&gt;">
+	<Type Name="Blaze::Variant&lt;*,*,*,*,*,*,*,*,*,*,*,*,*&gt;">
 		<DisplayString Condition="type &gt;= Types::Size ">empty</DisplayString>
 		<DisplayString Condition="type ==  0">{"$T1 ", sb}</DisplayString>
 		<DisplayString Condition="type ==  1">{"$T2 ", sb}</DisplayString>

@@ -2,8 +2,8 @@
 #include "BlazeEngine/Core/Resource/DefaultResourceStorage.h"
 #include "BlazeEngine/Core/Container/VirtualMap.h"
 #include "BlazeEngine/Core/Container/Array.h"
-#include "BlazeEngine/Core/Threading/ThreadPool.h"
-#include <mutex>
+#include "BlazeEngine/Core/Concurrency/ThreadPool.h"
+#include "BlazeEngine/Core/Concurrency/Mutex.h"
 
 namespace Blaze
 {
@@ -34,7 +34,7 @@ namespace Blaze
 			void* resource;
 		};
 
-		std::mutex mutex;
+		Mutex mutex;
 		Array<ResourceLoadedCallbackData> resourceLoadedCallbacks;
 
 		template<typename T>

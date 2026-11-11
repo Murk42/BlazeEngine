@@ -63,21 +63,14 @@ namespace Blaze::UI
 	}
 
 	FontAtlas::FontAtlas() : 
-		rasterFontHeight(0), 
-		size({ })
+		rasterFontHeight(0)
 	{
 	}
 	FontAtlas::FontAtlas(FontAtlas&& other) noexcept :
 		texture(std::move(other.texture)),
 		uvs(std::move(other.uvs)),
-		size(std::exchange(other.size, { })),
 		rasterFontHeight(std::exchange(other.rasterFontHeight, 0))
 	{
-	}
-	FontAtlas::FontAtlas(const FontAtlasDescriptor& descriptor, Graphics::GraphicsContext& graphicsContext, ResourceManager& resourceManager)
-		: FontAtlas()
-	{
-		Create(descriptor, graphicsContext, resourceManager);
 	}
 	FontAtlas::~FontAtlas()
 	{
@@ -86,83 +79,65 @@ namespace Blaze::UI
 	{
 		uvs.Clear();
 	}
-	void FontAtlas::Create(const FontAtlasDescriptor& descriptor, Graphics::GraphicsContext& graphicsContext, ResourceManager& resourceManager)
+	void FontAtlas::Create(const FontAtlasDescriptor& descriptor, Graphics::GraphicsContext& graphicsContext)
 	{
-		if (graphicsContext.GetImplementationName() == "OpenGL")
-		{
-			using namespace Graphics::OpenGL;
+		auto CreateAtlasCallback = [&](Vec2u size)
+			{
+				texture = graphicsContext.CreateTexture();
+				texture->Create(size, BitmapColorFormat::Red, BitmapColorComponentType::Uint8);
+				texture->SetFilteringOptions(Graphics::TextureFiltering::Linear, Graphics::TextureFiltering::Linear);
+				texture->SetSwizzlingOptions(Graphics::TextureSwizzle::One, Graphics::TextureSwizzle::One, Graphics::TextureSwizzle::One, Graphics::TextureSwizzle::R);
+			};
 
-			ResourceRef<Texture2D> texture;
-			auto CreateAtlasCallback = [&](Vec2u size) {
-				texture = resourceManager.LoadResource<Texture2D>();
-				texture->Create(size, TextureInternalPixelFormat::R8, { .min = TextureSampling::Linear, .mag = TextureSampling::Linear, .mip = TextureSampling::Nearest, .textureLevelCount = 1 });
-				texture->SetSwizzle(TextureSwizzle::One, TextureSwizzle::One, TextureSwizzle::One, TextureSwizzle::R);
-
-				this->size = Vec2<uint16>(size);
-				};
-
-			auto CopyBitmapCallback = [&](uint32 glyphIndex, Vec2u offset, BitmapView bm) {
+		auto CopyBitmapCallback = [&](uint32 glyphIndex, Vec2u offset, BitmapView bm)
+			{
 				Vec2u16 uv1 = Vec2u16(offset);
 				Vec2u16 uv2 = Vec2u16(offset + bm.GetSize());
 
-				texture->SetPixels(offset, bm, 0);
+				texture->SetPixels(offset, bm);
 				uvs.Insert(glyphIndex, FontAtlas::UVRect({ uv1, uv2 }));
-				};
+			};
 
-			if (!CreateAtlas(descriptor.fontFace, descriptor.rasterFontHeight, descriptor.glyphIndices, descriptor.glyphRasterizer, CreateAtlasCallback, CopyBitmapCallback))
-				BLAZE_LOG_WARNING("Failed to create font atlas");
+		if (!CreateAtlas(descriptor.fontFace, descriptor.rasterFontHeight, descriptor.glyphIndices, descriptor.glyphRasterizer, CreateAtlasCallback, CopyBitmapCallback))
+			BLAZE_LOG_WARNING("Failed to create font atlas");
 
-			this->rasterFontHeight = descriptor.rasterFontHeight;
-			this->texture = texture;
-		}	
-		else
-		{
-			BLAZE_LOG_ERROR("Graphics context implementation not supported");
-		}
+		this->rasterFontHeight = descriptor.rasterFontHeight;
 	}
-	void FontAtlas::Load(ReadStream& stream, Graphics::GraphicsContext& graphicsContext, ResourceManager& resourceManager)
+	void FontAtlas::Load(ReadStream& stream, Graphics::GraphicsContext& graphicsContext)
 	{
 		Clear();
-		if (graphicsContext.GetImplementationName() == "OpenGL")
+
+		uintMem uvCount;
+		stream >> rasterFontHeight >> uvCount;
+
+		for (uintMem i = 0; i < uvCount; ++i)
 		{
-			using namespace Graphics::OpenGL;
+			uint32 glyphIndex;
+			UVRect uvRect;
 
-			uintMem uvCount;
-			stream >> rasterFontHeight >> uvCount;
+			stream >> glyphIndex >> uvRect;
 
-			for (uintMem i = 0; i < uvCount; ++i)
-			{
-				uint32 glyphIndex;
-				UVRect uvRect;
-
-				stream >> glyphIndex >> uvRect;
-
-				uvs.Insert(glyphIndex, uvRect);
-			}
-
-			Bitmap bitmap;
-			bitmap.Load(stream);
-
-			ResourceRef<Texture2D> textureGL = resourceManager.LoadResource<Texture2D>();
-			textureGL->Create(bitmap);
-			textureGL->SetSwizzle(TextureSwizzle::One, TextureSwizzle::One, TextureSwizzle::One, TextureSwizzle::R);
-
-			this->size = Vec2<uint16>(textureGL->GetSize());
-			this->texture = textureGL;
+			uvs.Insert(glyphIndex, uvRect);
 		}
+
+		Bitmap bitmap;
+		bitmap.Load(stream);
+
+		texture = graphicsContext.CreateTexture();
+		texture->Create(bitmap.GetSize(), bitmap.GetColorFormat(), bitmap.GetColorComponentType());
+		texture->SetPixels(Vec2u(), bitmap);
+		texture->SetFilteringOptions(Graphics::TextureFiltering::Linear, Graphics::TextureFiltering::Linear);
+		texture->SetSwizzlingOptions(Graphics::TextureSwizzle::One, Graphics::TextureSwizzle::One, Graphics::TextureSwizzle::One, Graphics::TextureSwizzle::R);
 	}
 	void FontAtlas::Save(WriteStream& stream) const
 	{
-		if (auto texture = this->texture.GetValue<Graphics::OpenGL::Texture2D>())
-		{
-			stream << rasterFontHeight << uvs.Count();
+		stream << rasterFontHeight << uvs.Count();
 
-			for (auto& pair : uvs)
-				stream << pair.key << pair.value;
+		for (auto& pair : uvs)
+			stream << pair.key << pair.value;
 
-			auto bitmap = texture->GetBitmap(BitmapColorFormat::Red, BitmapColorComponentType::Uint8);
-			bitmap.Save(stream, "png");
-		}
+		auto bitmap = texture->GetPixels(Vec2u(0, 0), texture->GetSize());
+		bitmap.Save(stream, "png");
 	}
 	bool FontAtlas::GetGlyphUV(uint32 glyphIndex, Vec2u16& uv1, Vec2u16& uv2) const
 	{
@@ -179,7 +154,6 @@ namespace Blaze::UI
 	{
 		texture = std::move(other.texture);
 		uvs = std::move(other.uvs);
-		size = std::exchange(other.size, { });
 		rasterFontHeight = std::exchange(other.rasterFontHeight, 0);
 
 		return *this;

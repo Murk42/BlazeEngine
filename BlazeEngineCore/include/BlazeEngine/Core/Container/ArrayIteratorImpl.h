@@ -23,7 +23,7 @@ namespace Blaze
 	{
 	}
 	template<typename T>
-	inline auto ArrayIterator<T>::Ptr() const -> RemoveReference<T>*
+	inline auto ArrayIterator<T>::Ptr() const -> StoredType*
 	{
 		return &*ptr; //We dereference and then take the address to take into account when T is a reference type
 	}
@@ -67,7 +67,7 @@ namespace Blaze
 	inline ArrayIterator<T> ArrayIterator<T>::operator++(int)
 	{
 		ArrayIterator copy = *this;
-		++copy;
+		++*this;
 		return copy;
 	}
 	template<typename T>
@@ -85,7 +85,7 @@ namespace Blaze
 	inline ArrayIterator<T> ArrayIterator<T>::operator--(int)
 	{
 		ArrayIterator copy = *this;
-		--copy;
+		--*this;
 		return copy;
 	}
 	template<typename T>
@@ -107,9 +107,19 @@ namespace Blaze
 		return ArrayIterator(ptr - offset);
 	}
 	template<typename T>
-	inline uintMem ArrayIterator<T>::operator-(const ArrayIterator<T>& other) const
+	inline intMem ArrayIterator<T>::operator-(const ArrayIterator<T>& other) const
 	{
 		return ptr - other.ptr;
+	}
+	template<typename T>
+	inline T& ArrayIterator<T>::operator[](intMem offset) const
+	{
+#ifdef BLAZE_NULL_ITERATOR_CHECK
+		if (IsNull())
+			BLAZE_LOG_FATAL("Indexing a null iterator");
+#endif
+
+		return ptr[offset];
 	}
 	template<typename T>
 	inline ArrayIterator<T>& ArrayIterator<T>::operator+=(intMem offset)
@@ -204,5 +214,11 @@ namespace Blaze
 		ptr = other.ptr;
 
 		return *this;
+	}
+
+	template<typename T>
+	inline ArrayIterator<T> operator+(intMem offset, const ArrayIterator<T>& iterator)
+	{
+		return iterator + offset;
 	}
 }

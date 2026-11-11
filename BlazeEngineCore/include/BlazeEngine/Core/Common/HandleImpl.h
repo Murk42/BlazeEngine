@@ -4,13 +4,19 @@
 namespace Blaze
 {
 	template<typename T, AllocatorType Allocator>
-	inline Handle<T, Allocator>::Handle()
-		: ptr(nullptr), allocator()
+	inline Handle<T, Allocator>::Handle(Allocator&& allocator)
+		: ptr(nullptr), allocator(std::move(allocator))
 	{
 	}
 	template<typename T, AllocatorType Allocator>
 	inline Handle<T, Allocator>::Handle(Handle&& other) noexcept
 		: ptr(std::exchange(other.ptr, nullptr)), allocator(std::move(other.allocator))
+	{
+	}
+	template<typename T, AllocatorType Allocator>
+	template<typename S> requires IsDerivedFrom<S, T>&& std::is_polymorphic_v<T>
+	inline Handle<T, Allocator>::Handle(Handle<S, Allocator>&& other) noexcept
+		: ptr(static_cast<T*>(std::exchange(other.ptr, nullptr))), allocator(std::move(other.allocator))
 	{
 	}
 	template<typename T, AllocatorType Allocator>
@@ -28,10 +34,19 @@ namespace Blaze
 	{
 		if (ptr)
 		{
-			void* objectMemoryStart = dynamic_cast<void*>(ptr);
-			ptr->~T();
-			allocator.Free(objectMemoryStart);
-			ptr = nullptr;
+			if constexpr (std::is_polymorphic_v<T>)
+			{
+				void* objectMemoryStart = dynamic_cast<void*>(ptr);
+				ptr->~T();
+				allocator.Free(objectMemoryStart);
+				ptr = nullptr;
+			}
+			else
+			{
+				ptr->~T();
+				allocator.Free(ptr);
+				ptr = nullptr;
+			}
 		}
 	}
 	template<typename T, AllocatorType Allocator>
@@ -83,31 +98,36 @@ namespace Blaze
 	template<typename T, AllocatorType Allocator>
 	inline auto Handle<T, Allocator>::operator=(Handle&& other) noexcept -> Handle&
 	{
+		Clear();
+
 		ptr = std::exchange(other.ptr, nullptr);
 		allocator = std::move(other.allocator);
+
 		return *this;
 	}
 	template<typename T, AllocatorType Allocator>
-	inline Handle<T, Allocator>::Handle(T* ptr, Allocator&& allocator)
-		: ptr(ptr), allocator(std::move(allocator))
+	template<typename S> requires IsDerivedFrom<S, T>&& std::is_polymorphic_v<T>
+	inline auto Handle<T, Allocator>::operator=(Handle<S, Allocator>&& other) noexcept -> Handle&
 	{
+		Clear();
+
+		ptr = static_cast<T*>(std::exchange(other.ptr, nullptr));
+		allocator = std::move(other.allocator);
+
+		return *this;
 	}
+
 	template<typename T, AllocatorType Allocator>
-	template<typename ...Args> requires IsConstructibleFrom<T, Args...>
+	template<typename ... Args> requires IsConstructibleFrom<T, Args...>
 	inline auto Handle<T, Allocator>::Create(Args && ...args) -> Handle
 	{
-		Allocator allocator{ };
-		T* object = static_cast<T*>(allocator.Allocate(sizeof(T)));
+		Handle<T, Allocator> handle;
+
+		T* object = static_cast<T*>(handle.allocator.Allocate(sizeof(T)));
 		std::construct_at(object, std::forward<Args>(args)...);
-		return Handle<T, Allocator>(object, std::move(allocator));
-	}
-	template<typename T, AllocatorType Allocator>
-	template<IsDerivedFrom<T> D, typename ... Args> requires HasVirtualDestructor<D> && IsConstructibleFrom<D, Args...>
-	inline auto Handle<T, Allocator>::CreateDerived(Args&& ... args) -> Handle
-	{
-		Allocator allocator{ };
-		D* object = static_cast<D*>(allocator.Allocate(sizeof(D)));
-		std::construct_at(object, std::forward<Args>(args)...);
-		return Handle<T, Allocator>(object, std::move(allocator));
+
+		handle.ptr = static_cast<T*>(object);
+
+		return handle;
 	}
 }

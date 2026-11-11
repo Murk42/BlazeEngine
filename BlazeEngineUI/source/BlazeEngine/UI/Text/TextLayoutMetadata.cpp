@@ -6,13 +6,32 @@
 
 namespace Blaze::UI::Text
 {
+	TextLayoutMetadata::TextLayoutMetadata(const TextShaper& textShaper, u8StringView text, const TextStyle& style)
+	{
+		Setup(textShaper, text, style);
+	}
+	TextLayoutMetadata::TextLayoutMetadata(ArrayView<ShapedString> shapedLines, const TextStyle& style)
+	{
+		Setup(shapedLines, style);
+	}
 	void TextLayoutMetadata::Clear()
 	{
 		characterData.Clear();
 		lineData.Clear();
 	}
-	void TextLayoutMetadata::UpdateLayoutData(ArrayView<ShapedString> shapedLines, const Nodes::TextStyle& style)
+	void TextLayoutMetadata::Setup(const TextShaper& textShaper, u8StringView text, const TextStyle& style)
 	{
+		const Array<ShapedString> shapedLines = textShaper.Shape(text);
+		Setup(shapedLines, style);
+	}
+	void TextLayoutMetadata::Setup(ArrayView<ShapedString> shapedLines, const TextStyle& style)
+	{
+		if (style.fontDataResolver == nullptr)
+		{
+			Clear();
+			return;
+		}
+
 		UpdateLineLayout(shapedLines, style);
 		UpdateGlyphLayout(shapedLines, style);
 		UpdateCharacterLayout(shapedLines, style);
@@ -113,7 +132,7 @@ namespace Blaze::UI::Text
 
 		return lineData.lineStart + data.cursorPos;
 	}
-	void TextLayoutMetadata::UpdateLineLayout(ArrayView<ShapedString> shapedLines, const Nodes::TextStyle& style)
+	void TextLayoutMetadata::UpdateLineLayout(ArrayView<ShapedString> shapedLines, const TextStyle& style)
 	{
 		lineData.ReserveExactly(shapedLines.Count());
 
@@ -137,7 +156,7 @@ namespace Blaze::UI::Text
 			lastLineEnd = lineEnd;
 		}
 	}
-	void TextLayoutMetadata::UpdateCharacterLayout(ArrayView<ShapedString> shapedLines, const Nodes::TextStyle& style)
+	void TextLayoutMetadata::UpdateCharacterLayout(ArrayView<ShapedString> shapedLines, const TextStyle& style)
 	{
 		characterData.Clear();
 
@@ -165,19 +184,19 @@ namespace Blaze::UI::Text
 			}
 		}
 	}
-	void TextLayoutMetadata::UpdateGlyphLayout(ArrayView<ShapedString> shapedLines, const Nodes::TextStyle& style)
-	{	
+	void TextLayoutMetadata::UpdateGlyphLayout(ArrayView<ShapedString> shapedLines, const TextStyle& style)
+	{
 		uintMem totalGlyphCount = 0;
 		for (auto& shapedLine : shapedLines)
 			totalGlyphCount += shapedLine.glyphs.Count();
 
 		glyphData.ReserveExactly(totalGlyphCount);
 
-		FontManager::FontData fontData = style.GetFontData();
-		
-		if (fontData.fontFace == nullptr)
+		TextFontData fontData = style.fontDataResolver->GetFontData(style.fontHeight);
+
+		if (!fontData.Valid())
 		{
-			BLAZE_LOG_WARNING("Couldn't find font atlas with font name: \"{}\"", style.fontName);
+			Clear();
 			return;
 		}
 

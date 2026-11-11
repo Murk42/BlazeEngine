@@ -1,6 +1,6 @@
 #include "pch.h"
 #ifdef BLAZE_PLATFORM_WINDOWS
-#include "BlazeEngine/Core/Threading/ThreadPool.h"
+#include "BlazeEngine/Core/Concurrency/ThreadPool.h"
 #include "BlazeEngine/Core/Platform/Windows.h"
 
 namespace Blaze

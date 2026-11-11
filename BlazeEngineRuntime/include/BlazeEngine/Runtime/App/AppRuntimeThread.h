@@ -1,5 +1,6 @@
 #pragma once
 #include "BlazeEngine/Core/Common/Handle.h"
+#include "BlazeEngine/Core/Event/Event.h"
 #include "BlazeEngine/Core/Resource/ResourceManager.h"
 #include "BlazeEngine/Runtime/IO/InputEvents.h"
 #include "BlazeEngine/Runtime/App/AppLayerCreationData.h"
@@ -12,12 +13,12 @@ namespace Blaze
 	class AppRuntimeThread
 	{
 	public:		
-		struct LayerAddedEvent
+		struct LayerAddedEvent : Event<LayerAddedEvent>
 		{
 			AppRuntimeThread& thread;
 			AppLayer& layer;
 		};
-		struct LayerRemovedEvent
+		struct LayerRemovedEvent : Event<LayerRemovedEvent>
 		{
 			AppRuntimeThread& thread;
 			AppLayer& layer;
@@ -101,7 +102,7 @@ namespace Blaze
 	
 		/*
 			Removes all layes for which `RemoveLayer` was called. Creates all layers for which `CreateLayer` was 
-			called. Calls `Update` for each layer.
+			called. Calls `Setup` for each layer.
 
 			Not thread safe.
 		*/

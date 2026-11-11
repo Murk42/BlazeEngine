@@ -18,7 +18,7 @@ namespace Blaze::Graphics::OpenGL
 	private:
 		VertexArray va;
 
-		const Texture2D* textures[8]{ };
+		const Texture2D_OpenGL* textures[8]{ };
 		uintMem instanceCount;
 
 		Fence fence;

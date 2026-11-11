@@ -18,7 +18,7 @@ namespace Blaze
 	}
 
 	Window::Window()
-		: handle(nullptr), graphicsAPI(WindowGraphicsAPI::None), apparentWindowPos(0), apparentWindowSize(0), realWindowPos(0), realWindowSize(0)
+		: handle(nullptr), graphicsAPI(WindowGraphicsAPI::Unspecified), apparentWindowPos(0), apparentWindowSize(0), realWindowPos(0), realWindowSize(0)
 	{
 	}
 	Window::Window(const WindowCreateOptions& createOptions)
@@ -52,7 +52,7 @@ namespace Blaze
 
 		switch (createOptions.graphicsAPI)
 		{
-		case WindowGraphicsAPI::None: break;
+		case WindowGraphicsAPI::Unspecified: break;
 		case WindowGraphicsAPI::Metal: metal = true; break;
 		case WindowGraphicsAPI::OpenGL: opengl = true; break;
 		case WindowGraphicsAPI::Vulkan: vulkan = true; break;
@@ -206,7 +206,7 @@ namespace Blaze
 				}, handle, true);
 		}
 
-		destructionEventDispatcher.Call({ *this });
+		destructionEventDispatcher.Call(DestructionEvent{ .window = *this });
 
 		context->UnregisterWindow(*this);
 
@@ -600,7 +600,7 @@ namespace Blaze
 		if (handle == nullptr)
 			BLAZE_LOG_FATAL("Window handle is nullptr");
 
-		if (bitmap.GetPixelType() != BitmapColorComponentType::Uint8 || bitmap.GetPixelFormat() != BitmapColorFormat::RGBA)
+		if (bitmap.GetColorComponentType() != BitmapColorComponentType::Uint8 || bitmap.GetColorFormat() != BitmapColorFormat::RGBA)
 		{
 			BLAZE_LOG_ERROR("Unsupported bitmap type");
 			return;
@@ -680,7 +680,7 @@ namespace Blaze
 			}
 			}, handle, true);
 
-		mouseCaptureChagnedEvent.Call({ *this, mouseID, true });
+		mouseCaptureChangedEvent.Call(MouseCaptureChangedEvent{ .window = *this, .id = mouseID, .captured = true });
 
 		return true;
 	}
@@ -703,7 +703,7 @@ namespace Blaze
 			}
 			}, handle, true);
 
-		mouseCaptureChagnedEvent.Call({ *this, mouseID, false });
+		mouseCaptureChangedEvent.Call(MouseCaptureChangedEvent{ .window = *this, .id = mouseID, .captured = false });
 
 		return true;
 	}
@@ -882,6 +882,9 @@ namespace Blaze
 	{
 		switch (event.GetValueType())
 		{
+		case Input::GenericInputEvent::GetValueTypeOf<Input::MouseMotionEvent>():
+			event.TryProcess([&](const Input::MouseMotionEvent& e) { mouseID = e.mouseID; });
+			return true;
 		case Input::GenericInputEvent::GetValueTypeOf<Input::MouseScrollEvent>():
 			event.TryProcess([&](const Input::MouseScrollEvent& e) { mouseID = e.mouseID; });
 			return true;
@@ -967,7 +970,7 @@ namespace Blaze
 		void* _handle = handle;
 
 		handle = nullptr;
-		graphicsAPI = WindowGraphicsAPI::None;
+		graphicsAPI = WindowGraphicsAPI::Unspecified;
 		apparentWindowPos = { };
 		apparentWindowSize = { };
 		realWindowPos = { };
@@ -993,7 +996,7 @@ namespace Blaze
 		}
 
 		handle = std::exchange(other.handle, nullptr);
-		graphicsAPI = std::exchange(other.graphicsAPI, WindowGraphicsAPI::None);
+		graphicsAPI = std::exchange(other.graphicsAPI, WindowGraphicsAPI::Unspecified);
 		mouseCaptureData= std::move(other.mouseCaptureData);
 
 		realWindowPos = std::exchange(other.realWindowPos, Vec2i());

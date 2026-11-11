@@ -97,16 +97,16 @@
 #include "BlazeEngine/Core/String/StringView.h"
 #include "BlazeEngine/Core/String/UnicodeChar.h"
 
-#include "BlazeEngine/Core/Threading/Thread.h"
-#include "BlazeEngine/Core/Threading/ThreadPool.h"
+#include "BlazeEngine/Core/Concurrency/Thread.h"
+#include "BlazeEngine/Core/Concurrency/ThreadPool.h"
 
 #include "BlazeEngine/Core/Time/Stopwatch.h"
 #include "BlazeEngine/Core/Time/TimeInterval.h"
-#include "BlazeEngine/Core/Time/TimePoint.h"
+#include "BlazeEngine/Core/Time/ProgramTimePoint.h"
 #include "BlazeEngine/Core/Time/TimingTree.h"
 
 #include "BlazeEngine/Core/Type/FunctionTraits.h"
-#include "BlazeEngine/Core/Type/IntegerTraits.h"
+#include "BlazeEngine/Core/Type/NumberTraits.h"
 #include "BlazeEngine/Core/Type/IteratorTraits.h"
 #include "BlazeEngine/Core/Type/TypeGroup.h"
 #include "BlazeEngine/Core/Type/TypeTraits.h"

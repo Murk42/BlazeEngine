@@ -13,7 +13,7 @@ namespace Blaze
 	}
 	void App::RegisterRuntimeThread(AppRuntimeThreadCreationData&& runtimeThreadCreation)
 	{
-		std::lock_guard lg{ mutex };
+		LockGuard lg{ mutex };
 		scheduledRuntimeThreadsForCreation.AddBack(std::move(runtimeThreadCreation));
 	}
 	void App::Start()
@@ -43,7 +43,7 @@ namespace Blaze
 	}
 	void App::ProcessScheduledRuntimeThreadsForCreation()
 	{
-		std::lock_guard lg{ mutex };
+		LockGuard lg{ mutex };
 
 		if (scheduledRuntimeThreadsForCreation.Empty())
 			return;

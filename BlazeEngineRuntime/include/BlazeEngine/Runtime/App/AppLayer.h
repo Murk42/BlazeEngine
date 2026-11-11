@@ -10,8 +10,6 @@ namespace Blaze
 	class AppLayer
 	{
 	public:
-		ResourceManager& resourceManager;
-
 		AppLayer();
 		virtual ~AppLayer();
 
@@ -67,6 +65,8 @@ namespace Blaze
 		*/
 		template<IsDerivedFrom<AppLayer> T>
 		T* GetLayer();
+
+		inline AppRuntimeThread& GetRuntimeThread() const { thread; }
 	private:
 		AppRuntimeThread& thread;
 	};

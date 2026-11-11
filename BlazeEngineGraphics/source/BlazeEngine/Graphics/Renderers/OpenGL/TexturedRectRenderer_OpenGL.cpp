@@ -20,7 +20,7 @@ namespace Blaze::Graphics::OpenGL
 	};
 
 	TexturedRectRenderer_OpenGL::TexturedRectRenderer_OpenGL(GraphicsContext_OpenGL& graphicsContext, uintMem bufferInstanceCount, bool loadDefaultShaders)
-		: BufferedRendererBase_OpenGL(graphicsContext, bufferInstanceCount * sizeof(Instance)), instanceCount(0)
+		: BufferedRendererBase_OpenGL(graphicsContext, bufferInstanceCount * sizeof(Instance)), instanceCount(0), rebindBuffer(false)
 	{
 		if (loadDefaultShaders)
 		{
@@ -87,7 +87,7 @@ namespace Blaze::Graphics::OpenGL
 	{
 		int textureIndex = 0;
 
-		auto* texture = data.texture.GetValue<OpenGL::Texture2D>();
+		auto* texture = dynamic_cast<OpenGL::Texture2D_OpenGL*>(data.texture);
 
 		if (texture == nullptr)
 			textureIndex = -1;
@@ -127,12 +127,25 @@ namespace Blaze::Graphics::OpenGL
 		if ((instanceCount + 1) * sizeof(Instance) > GetBufferSize())
 			Flush();
 	}
+	void TexturedRectRenderer_OpenGL::Render(const GraphicsBuffer& buffer)
+	{
+		Flush();
+
+		BindBuffer(buffer);
+		rebindBuffer = true;
+	}
 	void TexturedRectRenderer_OpenGL::Flush()
 	{
 		if (instanceCount == 0)
 			return;
 
 		FlushBuffer(0, sizeof(Instance) * instanceCount);
+
+		if (rebindBuffer)
+		{
+			BindBuffer(GetBuffer());
+			rebindBuffer = false;
+		}
 
 		for (uint i = 0; i < _countof(textures) && textures[i] != nullptr; ++i)
 		{
@@ -165,5 +178,9 @@ namespace Blaze::Graphics::OpenGL
 		case FenceReturnState::FenceNotSet:
 			break;
 		}
+	}
+	void TexturedRectRenderer_OpenGL::BindBuffer(const GraphicsBuffer& buffer)
+	{
+		va.SetBindingBuffer(0, &buffer, sizeof(Instance), 0);
 	}
 }

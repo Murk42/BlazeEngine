@@ -7,7 +7,7 @@ namespace Blaze
     extern thread_local AppRuntimeThread* threadAppRuntimeThreadObject;
      
     AppLayer::AppLayer() 
-        : thread(*threadAppRuntimeThreadObject), resourceManager(threadAppRuntimeThreadObject->resourceManager)
+        : thread(*threadAppRuntimeThreadObject)
     {
     }
     AppLayer::~AppLayer() 

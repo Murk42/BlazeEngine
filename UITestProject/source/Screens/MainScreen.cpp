@@ -1,16 +1,20 @@
 #include "pch.h"
 #include "MainScreen.h"
 
-MainScreen::MainScreen(ResourceManager& resourceManager, UI::FontManager& fontManager)
-	: resourceManager(resourceManager), fontManager(fontManager)
+MainScreen::MainScreen(UI::Engine& engine)
+	: Screen(engine), engine(engine)
 {
-	explanationText.SetWrapWidth(explanationText.GetTransform().size.x);
-	
-	//numberInput.SetValueEnteredCallback([&](float value)
+	//auto bm = texture.GetPixels();
+	//explanationText.SetWrapWidth(explanationText.GetTransform().size.x);
+	//
+	//button.SetPressedCallback([]()
 	//	{
-	//		Console::Write("Float entered \"{}\"\n", value);
-	//		
-	//		textInput.SetPressableFlag(value != 0.0f);
+	//		Console::Write("Button pressed\n");
+	//	});
+	//
+	//windowTitleTextInput.SetTextEnteredCallback([](u8StringView s)
+	//	{
+	//		Console::Write("Text entered: \"{}\"\n", s);
 	//	});
 }
 

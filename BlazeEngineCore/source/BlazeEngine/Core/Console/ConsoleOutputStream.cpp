@@ -9,27 +9,71 @@
 
 namespace Blaze
 {
+
+	namespace
+	{
+		bool GetAttributeFromString(u8StringView text, uint16& attribute)
+		{
+			if (text == "red")
+				attribute = FOREGROUND_RED;
+			else if (text == "green")
+				attribute = FOREGROUND_GREEN;
+			else if (text == "blue")
+				attribute = FOREGROUND_BLUE;
+			else if (text == "yellow")
+				attribute = FOREGROUND_RED | FOREGROUND_GREEN;
+			else if (text == "purple")
+				attribute = FOREGROUND_RED | FOREGROUND_BLUE;
+			else if (text == "cyan")
+				attribute = FOREGROUND_GREEN | FOREGROUND_BLUE;
+			else if (text == "white")
+				attribute = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE;
+			else if (text == "black")
+				attribute = 0;
+			else if (text == "RED")
+				attribute = FOREGROUND_RED | FOREGROUND_INTENSITY;
+			else if (text == "GREEN")
+				attribute = FOREGROUND_GREEN | FOREGROUND_INTENSITY;
+			else if (text == "BLUE")
+				attribute = FOREGROUND_BLUE | FOREGROUND_INTENSITY;
+			else if (text == "YELLOW")
+				attribute = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY;
+			else if (text == "PURPLE")
+				attribute = FOREGROUND_RED | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
+			else if (text == "CYAN")
+				attribute = FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
+			else if (text == "WHITE")
+				attribute = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
+			else if (text == "BLACK")
+				attribute = FOREGROUND_INTENSITY;
+			else
+				return false;
+
+			return true;
+		}
+	}
+
 	ConsoleOutputStream::ConsoleOutputStream()
-		: handle(GetStdHandle(STD_OUTPUT_HANDLE))
+		: handle(GetStdHandle(STD_OUTPUT_HANDLE)), attribute(0)
 	{
 #ifdef BLAZE_PLATFORM_WINDOWS
 		SetConsoleOutputCP(65001);
 #endif
 	}
-	ConsoleOutputStream::~ConsoleOutputStream()
-	{
-	}
+
+	ConsoleOutputStream::~ConsoleOutputStream() = default;
+
 	uintMem ConsoleOutputStream::Write(const void* ptr, uintMem byteCount)
 	{
 		uintMem printBegin = 0;
 		uintMem printEnd = 0;
 
-		u8StringView string{ reinterpret_cast<const char8_t*>(ptr), byteCount };
+		u8StringView string{ static_cast<const char8_t*>(ptr), byteCount };
 		for (uintMem i = 0; i < byteCount; ++i)
 		{
 			if (string[i] == '<')
 			{
-				WriteWithoutStyle((const char*)ptr + printBegin, printEnd - printBegin);
+				WriteWithoutStyle(static_cast<const char*>(ptr) + printBegin, printEnd - printBegin);
 
 				uintMem j = string.Find(">", i);
 
@@ -40,7 +84,7 @@ namespace Blaze
 					return byteCount;
 				}
 
-				ProcessStyleTag(string.SubString(i + 1, j));
+				ProcessStyleTag(string.SubString(1 + i, j));
 
 				printBegin = j + 1;
 				printEnd = printBegin;
@@ -51,14 +95,14 @@ namespace Blaze
 				++printEnd;
 		}
 
-		WriteWithoutStyle((const char*)ptr + printBegin, printEnd - printBegin);
+		WriteWithoutStyle(static_cast<const char*>(ptr) + printBegin, printEnd - printBegin);
 
 		return byteCount;
 	}
 	uintMem ConsoleOutputStream::WriteWithoutStyle(const void* ptr, uintMem byteCount)
 	{
 #ifdef BLAZE_PLATFORM_WINDOWS
-		WriteConsoleA(handle, (const char*)ptr, static_cast<DWORD>(byteCount), NULL, NULL);
+		WriteConsoleA(handle, (const char*)ptr, static_cast<DWORD>(byteCount), nullptr, nullptr);
 		return static_cast<DWORD>(byteCount);
 #endif
 	}
@@ -88,45 +132,6 @@ namespace Blaze
 		SetConsoleTextAttribute(handle, FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE);
 #endif
 	}
-	static bool GetAttributeFromString(u8StringView text, uint16& attribute)
-	{
-		if (text == "red")
-			attribute = FOREGROUND_RED;
-		else if (text == "green")
-			attribute = FOREGROUND_GREEN;
-		else if (text == "blue")
-			attribute = FOREGROUND_BLUE;
-		else if (text == "yellow")
-			attribute = FOREGROUND_RED | FOREGROUND_GREEN;
-		else if (text == "purple")
-			attribute = FOREGROUND_RED | FOREGROUND_BLUE;
-		else if (text == "cyan")
-			attribute = FOREGROUND_GREEN | FOREGROUND_BLUE;
-		else if (text == "white")
-			attribute = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE;
-		else if (text == "black")
-			attribute = 0;
-		else if (text == "RED")
-			attribute = FOREGROUND_RED | FOREGROUND_INTENSITY;
-		else if (text == "GREEN")
-			attribute = FOREGROUND_GREEN | FOREGROUND_INTENSITY;
-		else if (text == "BLUE")
-			attribute = FOREGROUND_BLUE | FOREGROUND_INTENSITY;
-		else if (text == "YELLOW")
-			attribute = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY;
-		else if (text == "PURPLE")
-			attribute = FOREGROUND_RED | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
-		else if (text == "CYAN")
-			attribute = FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
-		else if (text == "WHITE")
-			attribute = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY;
-		else if (text == "BLACK")
-			attribute = FOREGROUND_INTENSITY;
-		else
-			return false;
-
-		return true;
-	}
 	void ConsoleOutputStream::ProcessStyleTag(u8StringView tag)
 	{
 		if (tag.StartsWith("color"))
@@ -145,7 +150,7 @@ namespace Blaze
 			}
 			else if (tag[5] == '=')
 			{
-				auto color = tag.SubString(6, -1);
+				auto color = tag.SubString(6);
 
 #ifdef BLAZE_PLATFORM_WINDOWS
 				uint16 newAttribute;

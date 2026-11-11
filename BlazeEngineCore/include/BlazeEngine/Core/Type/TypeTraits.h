@@ -2,6 +2,7 @@
 #include "BlazeEngine/Core/BlazeEngineCoreDefines.h"
 #include "BlazeEngine/Core/Type/TypeTraitsImpl.h"
 #include <type_traits>
+#include <concepts>
 
 namespace Blaze
 {
@@ -50,9 +51,9 @@ namespace Blaze
 	template<typename Derived, typename Base>
 	concept IsDerivedFrom = __is_base_of(Base, Derived) && __is_convertible_to(const volatile Derived*, const volatile Base*);
     template<typename T>
-	concept IsDestructible = __is_destructible(T);
+	concept IsDestructible = std::destructible<T>;
 	template<typename T, typename... Args>
-	concept IsConstructibleFrom = IsDestructible<T> && __is_constructible(T, Args...);
+	concept IsConstructibleFrom = std::constructible_from<T, Args...>;
 	template<typename From, typename To>
 	concept IsConvertibleTo = __is_convertible_to(From, To) && requires { static_cast<To>(Declval<From>()); };
 	template<typename T>
@@ -82,8 +83,6 @@ namespace Blaze
 	concept IsBaseOf = (sizeof(Base) > 0) && false;
 	template<typename Derived, typename Base>
 	concept IsDerivedFrom = (sizeof(Base) > 0) && false;
-	template<typename T>
-	concept IsDestructible = (sizeof(T) > 0) && false;
 	template<typename T, typename... Args>
 	concept IsConstructibleFrom = (sizeof(T) > 0) && false;
 	template<typename From, typename To>

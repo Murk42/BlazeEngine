@@ -6,265 +6,212 @@
 
 namespace Blaze::UI
 {
-	static Vec2f RotatePoint(Vec2f point, Vec2f around, float cos, float sin)
+	namespace
 	{
-		return Vec2f(
-			cos * (point.x - around.x) - sin * (point.y - around.y),
-			sin * (point.x - around.x) + cos * (point.y - around.y)
-		) + around;
+		//Guaranteed to return a non-nullptr value
+		Node& GetNodeSubTreeTail(Node& node)
+		{
+			Node* subTreeTail = &node;
+			while (!subTreeTail->GetChildren().Empty())
+				subTreeTail = &subTreeTail->GetChildren().Last();
+
+			return *subTreeTail;
+		}
 	}
 
-	Node::Node() :
-		screen(nullptr), parent(nullptr), next(nullptr), prev(nullptr), children(),
+	Node::Node(Screen& screen) :
+		screen(screen),
+		parent(nullptr), next(nullptr), prev(nullptr),
 		scale(1.0f), finalScale(1.0f),
-		transform(), finalTransform(),
 		enabled(true), enabledFlag(true),
-		transformDirty(true), finalTransformDirty(true)
+		transformDirty(true), finalTransformDirty(true), renderDataDirty(true),
+		descendantTransformDirty(false), descendantFinalTransformDirty(false), descendantRenderDataDirty(false)
 	{
 	}
-	Node::Node(Node& parent, const NodeTransform& transform)
-		: Node()
+	void Node::InsertIntoTree(Node& target, Node& subtreeHead, Node& subtreeTail)
 	{
-		SetTransform(transform);
-		SetParent(&parent);
+		Node& newPrevNode = GetNodeSubTreeTail(target);
+		Node* newNextNode = newPrevNode.next;
+
+		subtreeHead.parent = &target;
+		subtreeHead.prev = &newPrevNode;
+		subtreeTail.next = newNextNode;
+
+		newPrevNode.next = &subtreeHead;
+		if (newNextNode != nullptr)
+			newNextNode->prev = &subtreeTail;
+
+		target.children.AddBack(subtreeHead);
 	}
-	Node::~Node()
+	//Leaves the node in an inconsistent state - the parent is nullptr
+	void Node::RemoveFromTree(Node& subtreeHead, Node& subtreeTail)
 	{
-		for (auto& child : children)
-			child.SetParent(nullptr);
+		subtreeHead.parent->children.Erase(subtreeHead);
 
-		SetParent(nullptr);
+		if (subtreeHead.prev != nullptr)
+			subtreeHead.prev->next = subtreeTail.next;
+		if (subtreeTail.next != nullptr)
+			subtreeTail.next->prev = subtreeHead.prev;
 
+		subtreeHead.prev = nullptr;
+		subtreeTail.next = nullptr;
+		subtreeHead.parent = nullptr;
 	}
-	Node::HitStatus Node::HitTest(Vec2f screenNodePosition)
+	Node::Node(Node& parent) 
+		: Node(parent.GetScreen())
 	{
-		auto finalTransform = GetFinalTransform();
-		Vec2f pos = finalTransform.position;
-		Vec2f size = finalTransform.size;
-
-		if (size.x == 0 || size.y == 0)
-			return HitStatus::NotHit;
-
-		float rot = finalTransform.rotation;
-		float cos = Math::Cos(rot);
-		float sin = Math::Sin(rot);
-		Vec2f right = Vec2f(cos, sin) * size.x;
-		Vec2f up = Vec2f(-sin, cos) * size.y;
-
-		if (Math::Shapes::Quad2Df({ Vec2f(), up, right + up, right }).IsInside(screenNodePosition - pos))
-			return HitStatus::HitBlocking;
-
-		return HitStatus::NotHit;
-	}
-	void Node::InvalidateHitTest()
-	{
-		hitTestInvalidatedEventDispatcher.Call({ *this });
-	}
-	void Node::SetParent(Node* newParent)
-	{
-		if (parent == newParent)
-			return;
-
-		Node* oldParent = parent;
-		Screen* oldScreen = screen;
-		Screen* newScreen = (newParent == nullptr ? nullptr : (newParent->screen == nullptr ? dynamic_cast<Screen*>(newParent) : newParent->screen));
-
-		if (oldScreen != newScreen)
-			PropagateScreenChange(newScreen);
-
-		parent = newParent;
-
-		Node* subTreeTail = GetNodeSubTreeTail(this);
-
-		if (oldParent != nullptr)
-		{
-			for (uintMem i = 0; i < oldParent->children.Count(); ++i)
-				if (&oldParent->children[i] == this)
-					oldParent->children.EraseAt(i);
-
-			if (prev != nullptr)
-				prev->next = subTreeTail->next;
-			if (subTreeTail->next != nullptr)
-				subTreeTail->next->prev = prev;
-		}
-
-		if (newParent != nullptr)
-		{
-			Node* newPrevNode = GetNodeSubTreeTail(newParent);
-			Node* newNextNode = newPrevNode->next;
-
-			prev = newPrevNode;
-			subTreeTail->next = newNextNode;
-
-			newPrevNode->next = this;
-			if (newNextNode != nullptr)
-				newNextNode->prev = subTreeTail;
-
-			newParent->children.AddBack(*this);
-		}
-		else
-		{
-			prev = nullptr;
-			subTreeTail->next = nullptr;
-		}
-
+		InsertIntoTree(parent, *this, GetNodeSubTreeTail(*this));
+		
+		MarkRenderDataDirty();
+		MarkTransformDirty();
 		MarkFinalTransformDirty();
 
 		PropagateEnabledState();
 
-		if (oldScreen != newScreen && oldScreen != nullptr)
-			oldScreen->treeChangedEventDispatcher.Call({ .type = Screen::ScreenTreeChangedEvent::Type::NodeRemoved, .node = *this, .oldParent = oldParent });
+		screen.OnNodeCreated(*this);
 
-		if (oldParent != nullptr)
-			oldParent->surroundingNodeTreeChangedEventDispatcher.Call({
-				.type = SurroundingNodeTreeChangedEvent::Type::ChildRemoved,
-				.node = *oldParent,
-				.otherNode = this
-				});
-
-		surroundingNodeTreeChangedEventDispatcher.Call({
-				.type = SurroundingNodeTreeChangedEvent::Type::ParentChanged,
-				.node = *this,
-				.otherNode = oldParent
+		parent.ChildChanged({
+			.type = ChildChangedSignal::Type::ChildAdded,
+			.node = parent,
+			.child = *this
 			});
-
-		if (newParent != nullptr)
-			newParent->surroundingNodeTreeChangedEventDispatcher.Call({
-				.type = SurroundingNodeTreeChangedEvent::Type::ChildAdded,
-				.node = *this,
-				.otherNode = newParent
+	}
+	Node::Node(Node& parent, const NodeTransform& transform)
+		: Node(parent)
+	{
+		this->transform = transform;
+	}
+	Node::~Node()
+	{
+		if (!children.Empty())
+		{
+			BLAZE_LOG_ERROR("Destroying a node before destroying its children");
+		}
+		
+		if (parent != nullptr)
+		{
+			parent->ChildChanged({
+				.type = ChildChangedSignal::Type::ChildRemoved,
+				.node = *parent,
+				.child = *this
 				});
 
-		if (oldScreen != newScreen)
-		{
-			if (newScreen != nullptr)
-				newScreen->treeChangedEventDispatcher.Call({ .type = Screen::ScreenTreeChangedEvent::Type::NodeAdded, .node = *this, .oldParent = oldParent });
+			screen.OnNodeDestroyed(*this);
 
-			PropagateScreenChangeEvent(oldScreen);
+			RemoveFromTree(*this, GetNodeSubTreeTail(*this));
 		}
-		else if (screen != nullptr)
-			screen->treeChangedEventDispatcher.Call({ .type = Screen::ScreenTreeChangedEvent::Type::NodeMoved, .node = *this, .oldParent = oldParent });;
+	}
+	Node::HitStatus Node::HitTest(Vec2f localSpacePos)
+	{
+		if (localSpacePos.x >= 0.0f && localSpacePos.y >= 0.0f && localSpacePos.x < transform.size.x && localSpacePos.y < transform.size.y)
+			return HitStatus::HitBlocking;
 
-		PropagateEnabledStateEvent();
+		return HitStatus::NotHit;
+	}
+	Screen& Node::GetScreen() const
+	{
+		return screen;
 	}
 	void Node::SetScale(float newScale)
 	{
 		scale = newScale;
-		finalTransformDirty = true;
+		MarkFinalTransformDirty();
 	}
 	void Node::SetTransform(const NodeTransform& newTransform)
 	{
 		transform = newTransform;
-		finalTransformDirty = true;
+		MarkFinalTransformDirty();
+	}
+	Vec2f Node::TransformFromLocalToFinalSpace(Vec2f point) const
+	{
+		const Vec2f out = point * finalScale + finalTransform.position;
+		return finalTransform.Right() * out.x + finalTransform.Up() * out.y;
+	}
+	Vec2f Node::TransformFromFinalToLocalSpace(Vec2f point) const
+	{
+		const Vec2f out = (point - finalTransform.position) / finalScale;
+		return { finalTransform.Right().DotProduct(out), finalTransform.Up().DotProduct(out) };
+	}
+	void Node::SetEnabledFlag(bool newEnabledFlag)
+	{
+		if (enabledFlag == newEnabledFlag)
+			return;
+
+		bool oldEnabled = enabled;
+
+		enabledFlag = newEnabledFlag;		
+
+		PropagateEnabledState();
+
+		if (oldEnabled != enabled)
+			screen.SubtreeEnabledStateChanged(Screen::SubtreeEnabledStateChangedSignal{ .screen = screen, .node = *this });
+	}
+	NodeTreeView Node::GetTree()
+	{
+		return { *this};
 	}
 	void Node::MarkTransformDirty()
 	{
-		transformDirty = true;
+		transformDirty= true;
+
+		auto it = parent;
+		while (it != nullptr)
+		{
+			if (it->descendantTransformDirty == true)
+				break;
+
+			it->descendantTransformDirty = true;
+			it = it->parent;
+		}
+	}
+	void Node::MarkRenderDataDirty()
+	{
+		renderDataDirty = true;
+
+		auto it = parent;
+		while (it != nullptr)
+		{
+			if (it->descendantRenderDataDirty== true)
+				break;
+
+			it->descendantRenderDataDirty = true;
+			it = it->parent;
+		}
+	}
+	void Node::AddComponent(Component& component)
+	{
+		components.AddBack(component);
+	}
+	void Node::RemoveComponent(Component& component)
+	{
+		components.Erase(component);
 	}
 	void Node::MarkFinalTransformDirty()
 	{
 		finalTransformDirty = true;
-	}
-	Vec2f Node::TransformFromLocalToFinalSpace(Vec2f point) const
-	{
-		Vec2f out = point * finalScale + finalTransform.position;
 
-		if (finalTransform.rotation != 0)
-			out =
-				finalTransform.Right() * out.x +
-				finalTransform.Up() * out.y;
+		auto it = parent;
+		while (it != nullptr)
+		{
+			if (it->descendantFinalTransformDirty == true)
+				break;
 
-		return out;
-	}
-	Vec2f Node::TransformFromFinalToLocalSpace(Vec2f point) const
-	{
-		Vec2f out = (point - finalTransform.position) / finalScale;
-
-		if (finalTransform.rotation != 0)
-			out = {
-				finalTransform.Right().DotProduct(out),
-				finalTransform.Up().DotProduct(out)
-			};
-
-		return out;
-	}
-	void Node::SetEnabledFlag(bool newEnabledFlag)
-	{
-		enabledFlag = newEnabledFlag;
-
-		PropagateEnabledState();
-		PropagateEnabledStateEvent();
-	}
-	NodeTreeView Node::GetTree()
-	{
-		return NodeTreeView(this);
-	}
-	void Node::PropagateScreenChange(Screen* newScreen)
-	{
-		screen = newScreen;
-
-		for (auto& child : GetChildren())
-			child.PropagateScreenChange(newScreen);
-	}
-	void Node::PropagateScreenChangeEvent(Screen* oldScreen)
-	{
-		surroundingNodeTreeChangedEventDispatcher.Call({
-					.type = SurroundingNodeTreeChangedEvent::Type::ScreenChanged,
-					.node = *this,
-					.otherNode = oldScreen
-			});
-
-		for (auto& child : GetChildren())
-			child.PropagateScreenChangeEvent(oldScreen);
+			it->descendantFinalTransformDirty = true;
+			it = it->parent;
+		}
 	}
 	void Node::PropagateEnabledState()
 	{
-		bool newEnabled = enabledFlag && (parent == nullptr ? true : parent->enabled);
+		const bool newEnabled = enabledFlag && (parent == nullptr ? true : parent->enabled);
 
 		if (enabled != newEnabled)
 		{
-			enabled = newEnabled;
+			enabled = newEnabled;			
+
+			EnabledStateChanged(*this);
 
 			for (auto& child : GetChildren())
 				child.PropagateEnabledState();
 		}
-	}
-	void Node::PropagateEnabledStateEvent()
-	{
-		enabledStateChangedEventDispatcher.Call({ .node = *this });
-
-		for (auto& child : GetChildren())
-			child.PropagateEnabledStateEvent();
-	}
-	void Node::MarkFinalTransformDirtyDownwards()
-	{
-		if (!finalTransformDirty)
-		{
-			finalTransformDirty = true;
-
-			for (auto& child : GetChildren())
-				child.MarkFinalTransformDirtyDownwards();
-		}
-	}
-	bool Node::AreNodesOnSameLevel(Node* a, Node* b)
-	{
-		while (a != nullptr && b != nullptr)
-		{
-			a = a->parent;
-			b = b->parent;
-		}
-
-		if (a == nullptr && b == nullptr)
-			return true;
-
-		return false;
-	}
-	Node* Node::GetNodeSubTreeTail(Node* node)
-	{
-		Node* subTreeTail = node;
-		while (!subTreeTail->children.Empty())
-			subTreeTail = &subTreeTail->children.Last();
-
-		return subTreeTail;
 	}
 }

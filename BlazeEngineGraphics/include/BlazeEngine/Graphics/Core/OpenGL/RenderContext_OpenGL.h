@@ -21,7 +21,7 @@ namespace Blaze::Graphics::OpenGL
 		{
 			Vec2f p1 = Vec2f(renderPos);
 			Vec2f p2 = p1 + Vec2f(renderSize);
-			return Mat4f::OrthographicMatrix(p1.x, p2.x, p1.y, p2.y, -1, 1);
+			return Mat4f::OrthographicProjection(p1.x, p2.x, p1.y, p2.y, -1, 1);
 		}
 		FramebufferBase& GetFramebuffer() const override { return framebuffer; }
 	};

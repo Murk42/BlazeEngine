@@ -3,11 +3,11 @@
 #include "BlazeEngine/Core/Container/ArrayView.h"
 #include "BlazeEngine/Core/Math/Vector.h"
 #include "BlazeEngine/Core/Math/Matrix.h"
-#include "BlazeEngine/Graphics/Core/RendererBase.h"
+#include "BlazeEngine/Graphics/Core/IRenderer.h"
 
 namespace Blaze::Graphics
 {
-	class BLAZE_API BasicIndexedMeshRenderer : public virtual RendererBase
+	class BLAZE_API BasicIndexedMeshRenderer : public virtual IRenderer
 	{
 	public:
 		virtual void SetProjectionMatrix(const Mat4f& matrix) = 0;
@@ -16,6 +16,6 @@ namespace Blaze::Graphics
 
 		virtual void Render(ArrayView<Vec3f> vertices, ArrayView<uint32> indices, Mat4f modelMatrix, ColorRGBAf color) = 0;
 
-		RendererTypeID GetTypeID() const override final { return RendererBase::GetTypeIDFor<BasicIndexedMeshRenderer>(); }
+		RendererTypeID GetTypeID() const override final { return Blaze::GetTypeID<BasicIndexedMeshRenderer>(); }
 	};
 }

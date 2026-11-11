@@ -20,6 +20,7 @@ namespace Blaze::UI
 	{
 	}
 	FontFace::FontFace(const Path& path, uintMem faceIndex)
+		: ptr(nullptr)
 	{
 		Load(path, faceIndex);
 	}

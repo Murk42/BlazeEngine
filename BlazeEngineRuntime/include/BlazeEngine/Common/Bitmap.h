@@ -48,8 +48,8 @@ namespace Blaze
 		inline uintMem GetPixelSize() const { return BitmapColorFormatComponentCount(format) * BitmapColorComponentTypeSize(type); }
 		inline uintMem GetByteWidth() const { return GetPixelSize() * size.x; }
 		inline uintMem GetPadding() const { return stride - GetByteWidth(); }
-		inline BitmapColorFormat GetPixelFormat() const { return format; }
-		inline BitmapColorComponentType GetPixelType() const { return type; }
+		inline BitmapColorFormat GetColorFormat() const { return format; }
+		inline BitmapColorComponentType GetColorComponentType() const { return type; }
 
 		BitmapRef SubBitmap(Vec2u size, Vec2u offset);
 
@@ -103,14 +103,17 @@ namespace Blaze
 		inline uintMem GetPixelSize() const { return BitmapColorFormatComponentCount(format) * BitmapColorComponentTypeSize(type); }
 		inline uintMem GetByteWidth() const { return GetPixelSize() * size.x; }
 		inline uintMem GetPadding() const { return stride - GetByteWidth(); }
-		inline BitmapColorFormat GetPixelFormat() const { return format; }
-		inline BitmapColorComponentType GetPixelType() const { return type; }
+		inline BitmapColorFormat GetColorFormat() const { return format; }
+		inline BitmapColorComponentType GetColorComponentType() const { return type; }
 
 		BitmapView SubBitmap(Vec2u size, Vec2u offset);
 
+		bool operator==(const BitmapView& other) const = default;
+		bool operator!=(const BitmapView& other) const = default;
+
+		BitmapView& operator=(const BitmapView& other) = default;
 		BitmapView& operator=(const Bitmap& other);
 		BitmapView& operator=(const BitmapRef& other);
-		BitmapView& operator=(const BitmapView& other);
 	private:
 		const void* pixels;
 		uintMem stride;

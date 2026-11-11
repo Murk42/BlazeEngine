@@ -1038,7 +1038,7 @@ namespace Blaze
 	inline uintMem BaseDecimalFormatter<Char>::ParseError(StringView message)
 	{
 		errorFlag = 1;
-		BLAZE_LOG_ERROR_BASIC(message);
+		Debug::Logger::LogError("Blaze Engine", 12, message.Ptr(), message.Count());
 		strcpy_s(symbols, "ERROR_FORMATTING");
 		return strnlen_s(symbols, _countof(symbols));
 	}

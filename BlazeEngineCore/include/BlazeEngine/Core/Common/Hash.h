@@ -1,6 +1,7 @@
 #pragma once
 #include "BlazeEngine/Core/BlazeEngineCoreDefines.h"
-#include "BlazeEngine/Core/Type/IntegerTraits.h"
+#include "BlazeEngine/Core/Math/Vector.h"
+#include "BlazeEngine/Core/Type/NumberTraits.h"
 #include "BlazeEngine/Core/Type/TypeTraits.h"
 
 namespace Blaze
@@ -125,5 +126,20 @@ namespace Blaze
 		{ 
 			return Hash<UnderlyingType<T>>::Compute(static_cast<UnderlyingType<T>>(x));
 		} 
+	};
+
+	template<Hashable T, uintMem N>
+	class Hash<Vector<T, N>>
+	{
+	public:
+		using Type = Vector<T, N>;
+
+		inline uint64 Compute(const Vector<T, N>& x) const
+		{
+			uint64 value = 0;
+			for (uintMem i = 0; i < N; ++i)
+				value ^= Hash<T>().Compute(x[i]);
+			return value;
+		}
 	};
 }

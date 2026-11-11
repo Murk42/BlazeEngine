@@ -78,14 +78,14 @@ namespace Blaze::Graphics::OpenGL
 		other.id = temp;
 	}
 	ImmutableMappedGraphicsBuffer::ImmutableMappedGraphicsBuffer()
-		: mapAccess((GraphicsBufferMapAccessFlags)0), mappingType((GraphicsBufferMapType::None)), GraphicsBuffer()
+		: mapAccess((GraphicsBufferMapAccessFlags)0), mappingType((GraphicsBufferMapType::Temporary)), GraphicsBuffer()
 	{
 	}
 	ImmutableMappedGraphicsBuffer::ImmutableMappedGraphicsBuffer(ImmutableMappedGraphicsBuffer&& other) noexcept
 		: GraphicsBuffer(std::move(other)), mapAccess(other.mapAccess), mappingType(other.mappingType)
 	{
 		other.mapAccess = (GraphicsBufferMapAccessFlags)0;
-		other.mappingType = GraphicsBufferMapType::None;
+		other.mappingType = GraphicsBufferMapType::Temporary;
 	}
 	void ImmutableMappedGraphicsBuffer::Allocate(const void* ptr, size_t size, GraphicsBufferMapAccessFlags access, GraphicsBufferMapType mappingType, bool clientStorage)
 	{
@@ -150,7 +150,7 @@ namespace Blaze::Graphics::OpenGL
 		mapAccess = other.mapAccess;
 		mappingType = other.mappingType;
 		other.mapAccess = (GraphicsBufferMapAccessFlags)0;
-		other.mappingType = GraphicsBufferMapType::None;
+		other.mappingType = GraphicsBufferMapType::Temporary;
 
 		return *this;
 	}

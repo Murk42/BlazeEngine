@@ -261,6 +261,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="source\BlazeEngine\Core\Common\Format.cpp" />
+    <ClCompile Include="source\BlazeEngine\Core\Concurrency\Mutex.cpp" />
     <ClCompile Include="source\BlazeEngine\Core\Console\Console.cpp" />
     <ClCompile Include="source\BlazeEngine\Core\Console\ConsoleOutputStream.cpp" />
     <ClCompile Include="source\BlazeEngine\Core\Memory\AllocatorReference.cpp" />
@@ -290,12 +291,13 @@
     <ClCompile Include="source\BlazeEngine\Core\Resource\ResourceRef.cpp" />
     <ClCompile Include="source\BlazeEngine\Core\String\StringHash.cpp" />
     <ClCompile Include="source\BlazeEngine\Core\String\StringTypeConverter.cpp" />
-    <ClCompile Include="source\BlazeEngine\Core\Threading\ThreadPool.cpp" />
+    <ClCompile Include="source\BlazeEngine\Core\Concurrency\ThreadPool.cpp" />
     <ClCompile Include="source\BlazeEngine\Core\Platform\Windows\ThreadPool_Win32.cpp" />
+    <ClCompile Include="source\BlazeEngine\Core\Time\FileTimePoint.cpp" />
     <ClCompile Include="source\BlazeEngine\Core\Time\TimeInterval.cpp" />
     <ClCompile Include="source\BlazeEngine\Core\Time\Stopwatch.cpp" />
-    <ClCompile Include="source\BlazeEngine\Core\Threading\Thread.cpp" />
-    <ClCompile Include="source\BlazeEngine\Core\Time\TimePoint.cpp" />
+    <ClCompile Include="source\BlazeEngine\Core\Concurrency\Thread.cpp" />
+    <ClCompile Include="source\BlazeEngine\Core\Time\ProgramTimePoint.cpp" />
     <ClCompile Include="source\BlazeEngine\Core\Time\TimingTree.cpp" />
     <ClCompile Include="source\pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -307,15 +309,18 @@
     <ClInclude Include="include\BlazeEngine\Core\Common\DefferedStackObject.h" />
     <ClInclude Include="include\BlazeEngine\Core\Common\EventQueue.h" />
     <ClInclude Include="include\BlazeEngine\Core\Common\VirtualTuple.h" />
+    <ClInclude Include="include\BlazeEngine\Core\Concurrency\Mutex.h" />
     <ClInclude Include="include\BlazeEngine\Core\Console\StyledOutputStream.h" />
     <ClInclude Include="include\BlazeEngine\Core\Container\Queue.h" />
     <ClInclude Include="include\BlazeEngine\Core\Container\QueueImpl.h" />
     <ClInclude Include="include\BlazeEngine\Core\Container\ReferenceContainer.h" />
     <ClInclude Include="include\BlazeEngine\Core\Container\ReferenceContainerImpl.h" />
+    <ClInclude Include="include\BlazeEngine\Core\Event\Event.h" />
     <ClInclude Include="include\BlazeEngine\Core\Event\EventMemberFunctionTie.h" />
     <ClInclude Include="include\BlazeEngine\Core\String\StringCharIterator.h" />
     <ClInclude Include="include\BlazeEngine\Core\String\StringCharIteratorImpl.h" />
     <ClInclude Include="include\BlazeEngine\Core\Common\Variant.h" />
+    <ClInclude Include="include\BlazeEngine\Core\Time\FileTimePoint.h" />
     <ClInclude Include="include\BlazeEngine\Core\Type\VectorTraits.h" />
     <ClInclude Include="include\BlazeEngine\External\BlazeEngineCoreSTDInterface.h" />
     <ClInclude Include="include\BlazeEngine\BlazeEngineCore.h" />
@@ -374,11 +379,11 @@
     <ClInclude Include="include\BlazeEngine\Core\String\StringTypeConverter.h" />
     <ClInclude Include="include\BlazeEngine\Core\String\StringView.h" />
     <ClInclude Include="include\BlazeEngine\Core\String\StringViewImpl.h" />
-    <ClInclude Include="include\BlazeEngine\Core\Threading\ThreadPool.h" />
-    <ClInclude Include="include\BlazeEngine\Core\Threading\ThreadTaskQueue.h" />
+    <ClInclude Include="include\BlazeEngine\Core\Concurrency\ThreadPool.h" />
+    <ClInclude Include="include\BlazeEngine\Core\Concurrency\ThreadTaskQueue.h" />
     <ClInclude Include="include\BlazeEngine\Core\Type\FunctionTraits.h" />
     <ClInclude Include="include\BlazeEngine\Core\Type\FunctionTraitsImpl.h" />
-    <ClInclude Include="include\BlazeEngine\Core\Type\IntegerTraits.h" />
+    <ClInclude Include="include\BlazeEngine\Core\Type\NumberTraits.h" />
     <ClInclude Include="include\BlazeEngine\Core\Type\IteratorTraits.h" />
     <ClInclude Include="include\BlazeEngine\Core\Type\TypeGroup.h" />
     <ClInclude Include="include\BlazeEngine\Core\Common\Tuple.h" />
@@ -413,12 +418,12 @@
     <ClInclude Include="include\BlazeEngine\Core\Memory\MallocAllocator.h" />
     <ClInclude Include="include\BlazeEngine\Core\Memory\MemoryListener.h" />
     <ClInclude Include="include\BlazeEngine\Core\Memory\MemoryManager.h" />
-    <ClInclude Include="include\BlazeEngine\Core\Threading\Thread.h" />
+    <ClInclude Include="include\BlazeEngine\Core\Concurrency\Thread.h" />
     <ClInclude Include="include\BlazeEngine\Core\Type\TypeTraits.h" />
     <ClInclude Include="include\BlazeEngine\Core\Type\TypeTraitsImpl.h" />
     <ClInclude Include="include\BlazeEngine\Core\Time\TimeInterval.h" />
     <ClInclude Include="include\BlazeEngine\Core\Time\Stopwatch.h" />
-    <ClInclude Include="include\BlazeEngine\Core\Time\TimePoint.h" />
+    <ClInclude Include="include\BlazeEngine\Core\Time\ProgramTimePoint.h" />
     <ClInclude Include="include\BlazeEngine\Core\Time\TimingTree.h" />
     <ClInclude Include="include\BlazeEngine\Application\ECS\Component.h" />
     <ClInclude Include="include\BlazeEngine\Application\ECS\ComponentTypeRegistry.h" />

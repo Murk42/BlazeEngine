@@ -26,18 +26,14 @@ namespace Blaze
 	{
 	public:
 		using ValueType = T;
-		using StoredType = Conditional<IsReferenceType<T>, const ReferenceContainer<RemoveReference<T>>, T>;
-
-		//STD compatibility
-		using value_type = T;
-		using difference_type = intMem;
+		using StoredType = Conditional<IsReferenceType<T>, const ReferenceContainer<RemoveReference<T>>, T>;	
 
 		ArrayIterator();
 		ArrayIterator(const ArrayIterator& other);
 		ArrayIterator(StoredType* ptr);
 		~ArrayIterator();
 
-		RemoveReference<T>* Ptr() const;
+		StoredType* Ptr() const;
 		bool IsNull() const;
 
 		T& operator*() const;
@@ -51,7 +47,9 @@ namespace Blaze
 		ArrayIterator operator+(intMem offset) const;
 		ArrayIterator operator-(intMem offset) const;
 
-		uintMem operator-(const ArrayIterator& other) const;
+		intMem operator-(const ArrayIterator& other) const;
+
+		T& operator[](intMem offset) const;
 
 		ArrayIterator& operator+=(intMem offset);
 		ArrayIterator& operator-=(intMem offset);
@@ -69,9 +67,18 @@ namespace Blaze
 		operator RemoveReference<T>* () const requires (!IsConstType<T>);
 
 		ArrayIterator& operator=(const ArrayIterator& other);
+
+		//STD compatibility
+		using value_type = std::remove_cvref_t<T>;
+		using difference_type = intMem;
+		using iterator_concept = std::random_access_iterator_tag;
+		using iterator_category = std::random_access_iterator_tag;
 	private:
 		StoredType* ptr;
 	};
+
+	template<typename T>
+	ArrayIterator<T> operator+(intMem offset, const ArrayIterator<T>& iterator);
 }
 
 #include "BlazeEngine/Core/Container/ArrayIteratorImpl.h"

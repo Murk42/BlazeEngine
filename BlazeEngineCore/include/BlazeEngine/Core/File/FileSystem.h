@@ -1,6 +1,6 @@
 #pragma once
 #include "BlazeEngine/Core/File/Path.h"
-#include "BlazeEngine/Core/Time/TimePoint.h"
+#include "BlazeEngine/Core/Time/FileTimePoint.h"
 
 namespace Blaze
 {
@@ -30,8 +30,7 @@ namespace Blaze
 		BLAZE_API void CopyContents(const Path& destination, const Path& source);
 		BLAZE_API void Copy(const Path& destination, const Path& source, CopyFlags flags = CopyFlags::Overwrite | CopyFlags::Recursive);
 
-		//TODO NOT IMPLEMENTED
-		BLAZE_API ProgramTimePoint GetLastWriteTime(const Path& path);
-		BLAZE_API void SetLastWriteTime(const Path& path, const ProgramTimePoint& timePoint);
+		BLAZE_API FileTimePoint GetLastWriteTime(const Path& path);
+		BLAZE_API void SetLastWriteTime(const Path& path, const FileTimePoint& timePoint);
 	};
 }

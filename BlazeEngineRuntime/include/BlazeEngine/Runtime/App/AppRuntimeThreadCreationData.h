@@ -48,7 +48,7 @@ namespace Blaze
 	template<IsDerivedFrom<AppRuntimeThread> T, typename ...Args> requires IsConstructibleFrom<T, Args...>
 	inline void AppRuntimeThreadCreationData::Initialize(Args && ...args)
 	{
-		arguments = Handle<VirtualTupleBase>::CreateDerived<VirtualTuple<Args...>>(std::forward<Args>(args)...);
+		arguments = Handle<VirtualTuple<Args...>>::Create(std::forward<Args>(args)...);
 		createObjectFunction = &AppRuntimeThreadCreationData::SpecificCreateObjectFunction<T, Args...>;
 	}
 

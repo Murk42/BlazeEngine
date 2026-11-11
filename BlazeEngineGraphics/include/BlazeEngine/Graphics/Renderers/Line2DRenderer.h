@@ -1,7 +1,7 @@
 #pragma once
 #include "BlazeEngine/Core/Math/Vector.h"
 #include "BlazeEngine/Core/Common/Color.h"
-#include "BlazeEngine/Graphics/Core/RendererBase.h"
+#include "BlazeEngine/Graphics/Core/IRenderer.h"
 
 namespace Blaze::Graphics
 {
@@ -12,11 +12,11 @@ namespace Blaze::Graphics
 		float width = 1.0f;
 	};
 
-	class BLAZE_API Line2DRenderer : public virtual RendererBase
+	class BLAZE_API Line2DRenderer : public virtual IRenderer
 	{
 	public:
 		virtual void Render(const Line2DRenderData& data) = 0;
 
-		RendererTypeID GetTypeID() const override final { return RendererBase::GetTypeIDFor<Line2DRenderer>(); }
+		RendererTypeID GetTypeID() const override final { return Blaze::GetTypeID<Line2DRenderer>(); }
 	};
 }

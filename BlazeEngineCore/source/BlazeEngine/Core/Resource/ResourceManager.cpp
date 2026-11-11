@@ -11,7 +11,7 @@ namespace Blaze
 		Array<ResourceLoadedCallbackData> oldResourceLoadedCallbacks;
 
 		{
-			std::lock_guard lg{ mutex };
+			LockGuard lg{ mutex };
 			oldResourceLoadedCallbacks = std::move(resourceLoadedCallbacks);
 		}
 

@@ -5,6 +5,10 @@
 #include "BlazeEngine/Core/Debug/Breakpoint.h"
 #include "BlazeEngine/Core/BlazeEngineCoreContext.h"
 
+#ifdef BLAZE_PLATFORM_WINDOWS
+#include "BlazeEngine/Core/Platform/Windows.h"
+#endif
+
 namespace Blaze::Debug::Logger
 {
 	void AddLoggerListener(Debug::LoggerListener* listener)
@@ -140,6 +144,9 @@ namespace Blaze::Debug::Logger
 
 	void ProcessLog(const Log& log, bool styledText)
 	{
+		CONSOLE_SCREEN_BUFFER_INFO info;
+		GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info);
+
 		bool suppress = false;
 
 		for (auto& listener : blazeEngineCoreContext.loggerListeners)
@@ -163,11 +170,11 @@ namespace Blaze::Debug::Logger
 			StringView typeStyleTag;
 			switch (log.GetType())
 			{
-			case Blaze::Debug::LogType::Debug:   typeStyleTag = "<color=purple>"; type = "DEBUG"; break;
-			case Blaze::Debug::LogType::Error:   typeStyleTag = "<color=red>";    type = "ERROR";  break;
-			case Blaze::Debug::LogType::Info:    typeStyleTag = "<color=WHITE>";  type = "INFO"; break;
-			case Blaze::Debug::LogType::Warning: typeStyleTag = "<color=yellow>"; type = "WARNING"; break;
-			case Blaze::Debug::LogType::Fatal:   typeStyleTag = "<color=RED>";    type = "FATAL"; break;
+			case LogType::Debug:   typeStyleTag = "<color=purple>"; type = "DEBUG"; break;
+			case LogType::Error:   typeStyleTag = "<color=red>";    type = "ERROR";  break;
+			case LogType::Info:    typeStyleTag = "<color=WHITE>";  type = "INFO"; break;
+			case LogType::Warning: typeStyleTag = "<color=yellow>"; type = "WARNING"; break;
+			case LogType::Fatal:   typeStyleTag = "<color=RED>";    type = "FATAL"; break;
 			default: type = "INVALID TYPE"; break;
 			}
 
@@ -192,24 +199,26 @@ namespace Blaze::Debug::Logger
 				for (auto& frame : callstack)
 				{
 					char formattedName[40];
-					FormatInto<char>(formattedName, _countof(formattedName), "{: >40}", frame.GetLocationName());
+					uintMem formattedNameLength = FormatInto<char>(formattedName, _countof(formattedName), "{: >40}", frame.GetLocationName());
 
 					char formattedAddress[18];
-					FormatInto<char>(formattedAddress, _countof(formattedAddress), "{#18x}", frame.Address());
+					uintMem formattedAddressLength = FormatInto<char>(formattedAddress, _countof(formattedAddress), "{#18x}", frame.Address());
 
 					char formattedFileLine[6];
-					FormatInto<char>(formattedFileLine, _countof(formattedFileLine), "{>6}", frame.GetFileLine());
+					uintMem formattedFileLineLength = FormatInto<char>(formattedFileLine, _countof(formattedFileLine), "{>6}", frame.GetFileLine());
 
 					char formattedFilePath[65];
-					FormatInto<char>(formattedFilePath, _countof(formattedFilePath), "{: >64}\0", frame.GetFilePath());
+					uintMem consoleWidth = info.srWindow.Right - info.srWindow.Left + 1;;
+					uintMem width = Math::Min((consoleWidth > 99 ? consoleWidth - 83 : 16), _countof(formattedFilePath));
+					uintMem formattedFilePathLength = FormatInto<char>(formattedFilePath, _countof(formattedFilePath), "{: >" + String::Parse(width) + "}", frame.GetFilePath());
 
-					WriteToOutput_Unsafe(formattedAddress);
+					WriteToOutput_Unsafe(StringView(formattedAddress, formattedAddressLength));
 					WriteToOutput_Unsafe(" - ");
-					WriteToOutput_Unsafe(formattedName);
+					WriteToOutput_Unsafe(StringView(formattedName, formattedNameLength));
 					WriteToOutput_Unsafe("| line ");
-					WriteToOutput_Unsafe(formattedFileLine);
+					WriteToOutput_Unsafe(StringView(formattedFileLine, formattedFileLineLength));
 					WriteToOutput_Unsafe("| file \"");
-					WriteToOutput_Unsafe(StringView(formattedFilePath, strnlen(formattedFilePath, _countof(formattedFilePath))));
+					WriteToOutput_Unsafe(StringView(formattedFilePath, formattedFilePathLength));
 					WriteToOutput_Unsafe("\"\n");
 				}
 				WriteToOutput_Unsafe("\n");
@@ -226,6 +235,27 @@ namespace Blaze::Debug::Logger
 			Breakpoint();
 #endif
 		}
+	}
+
+	void LogDebug(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText)
+	{
+		LogDebug(u8StringView(source, sourceLength), u8StringView(message, messageLength), styledText);
+	}
+	void LogInfo(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText)
+	{
+		LogInfo(u8StringView(source, sourceLength), u8StringView(message, messageLength), styledText);
+	}
+	void LogWarning(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText)
+	{
+		LogWarning(u8StringView(source, sourceLength), u8StringView(message, messageLength), styledText);
+	}
+	void LogError(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText)
+	{
+		LogError(u8StringView(source, sourceLength), u8StringView(message, messageLength), styledText);
+	}
+	void LogFatal(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText)
+	{
+		LogFatal(u8StringView(source, sourceLength), u8StringView(message, messageLength), styledText);
 	}
 
 	void LogDebug(u8StringView&& source, u8StringView&& message, bool styledText)

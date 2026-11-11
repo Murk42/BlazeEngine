@@ -1,38 +1,61 @@
 #pragma once
-#include "BlazeEngine/UI/Core/Node.h"
+#include <BlazeEngine/Core/Common/Handle.h>
+#include <BlazeEngine/UI/Core/Node.h>
+#include <BlazeEngine/UI/Graphics/IScreenGraphicsCache.h>
+#include "BlazeEngine/UI/Core/StyleManager.h"
 
 namespace Blaze::UI
 {
-	class BLAZE_API Screen :
-		public Node
+	class Engine;
+
+	class BLAZE_API Screen : public Node
 	{
 	public:
-		struct ScreenTreeChangedEvent
-		{
-			enum class Type
-			{
-				NodeAdded,
-				NodeRemoved,
-				NodeMoved
-			};
-
-			Type type;
-			Node& node;
-			Node* oldParent;
-		};
-		struct DestructionEvent
+		struct SubtreeEnabledStateChangedSignal : Signal<SubtreeEnabledStateChangedSignal>
 		{
 			Screen& screen;
+			Node& node;
 		};
-		
-		EventDispatcher<DestructionEvent> destructionEventDispatcher;
-		EventDispatcher<ScreenTreeChangedEvent> treeChangedEventDispatcher;		
+		struct NodeCreatedSignal : Signal<NodeCreatedSignal>
+		{
+			Screen& screen;
+			Node& node;
+		};
+		struct NodeDestroyedSignal : Signal<NodeDestroyedSignal>
+		{
+			Screen& screen;
+			Node& node;
+		};
 
-		Screen();
-		virtual ~Screen();
+		Signaler<SubtreeEnabledStateChangedSignal> SubtreeEnabledStateChanged;
+		Signaler<NodeCreatedSignal> NodeCreated;
+		Signaler<NodeDestroyedSignal> NodeDestroyed;
+		Signaler<Screen&> Destroyed;
+
+		Screen(Engine& engine);
+		~Screen() override;
 
 		HitStatus HitTest(Vec2f screenPos) override;
 
+		bool Raycast(Vec2f screenPos, Array<Node&>& hitNodes);
 		void Update();
+
+		inline Engine& GetEngine() const { return engine; }
+	private:
+		Engine& engine;
+
+		void OnNodeEnabledStateChanged(Node& node);
+		void OnNodeCreated(Node& node);
+		void OnNodeDestroyed(Node& node);
+
+		static void CleanSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform);
+		static void UpdateSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform);
+		static void CleanNodeFinalScale(Node& node, float parentScale);
+		static void CleanNodeTransform(Node& node);
+		static void UpdateNodeFinalTransform(Node& node, const NodeFinalTransform& parentTransform);
+		static void CleanNodeRenderData(Node& node);
+
+		friend class Engine;
+		friend class Node;
 	};
 }

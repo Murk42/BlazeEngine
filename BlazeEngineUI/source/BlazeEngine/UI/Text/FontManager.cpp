@@ -1,171 +1,211 @@
 #include "pch.h"
-#include "BlazeEngine/Core/File/File.h"
 #include "BlazeEngine/UI/Text/FontManager.h"
-#include "BlazeEngine/UI/Text/FontAtlas.h"
-#include "BlazeEngine/UI/Text/FontFace.h"
-#include "BlazeEngine/UI/Core/Screen.h"
+#include "BlazeEngine/Core/File/File.h"
+#include "BlazeEngine/UI/Graphics/Renderers/AntialiasedTextRenderer.h"
+#include <bit>
+
+#include "BlazeEngine/UI/Core/StyleID.h"
 
 namespace Blaze::UI
 {
-	FontManager::FontManager(ResourceManager& resourceManager)
-		: resourceManager(resourceManager)
+	FontManager::FontManager(Graphics::GraphicsContext& graphicsContext)
+		: graphicsContext(graphicsContext)
 	{
-	}
-	FontManager::FontManager(ResourceManager& resourceManager, Screen& screen)
-		: resourceManager(resourceManager)
-	{
-		AddToScreen(screen);
 	}
 	FontManager::~FontManager()
 	{
 	}
-	bool FontManager::AddFontFace(StringView name, ResourceRef<FontFace> fontFace)
+	auto FontManager::AddFontFace(StringView fontFaceName, ResourceRef<FontFace> fontFace) -> TextFontDataResolver*
 	{
-		if (fontFace.IsNull())
-		{
-			entries.Erase(name);
-			return true;
-		}
+		auto[it, inserted] = entries.Insert(fontFaceName, graphicsContext, std::move(fontFace));
 
-		auto [it, inserted] = entries.Insert(name);
+		return &it->value;
+	}
+	auto FontManager::GetFontDataResolver(StringView fontFaceName) -> TextFontDataResolver*
+	{
+		if (fontFaceName.Empty())
+			return nullptr;
+
+		auto it = entries.Find(fontFaceName);
+
+		if (it.IsNull())
+			return nullptr;
+
+		return &it->value;
+	}
+	bool FontManager::CheckCache(StringView name, uint32 fontHeight, FontAtlas& atlas)
+	{
+		Blaze::File file{ Path(Format("cache/{}_{}.bzatlas", name, fontHeight)), FileAccessPermission::Read };
+
+		if (!file.IsOpen())
+			return false;
 		
-		if (inserted)
+		atlas.Load(file, graphicsContext);
+		return true;
+	}
+	void FontManager::CreateCache(StringView name, uint32 fontHeight, const FontAtlas& atlas)
+	{
+		Blaze::File file{ Path(Format("cache/{}_{}.bzatlas", name, fontHeight)), FileAccessPermission::Write };
+		atlas.Save(file);
+	}
+
+	FontManager::TextFontDataResolver::TextFontDataResolver(Graphics::GraphicsContext& graphicsContext, ResourceRef<FontFace> fontFace)
+		: graphicsContext(graphicsContext), fontFace(std::move(fontFace)), atlasesCreatedManually(false)
+	{
+	}
+
+	FontManager::TextFontDataResolver::~TextFontDataResolver() noexcept
+	{
+	}
+
+	TextFontData FontManager::TextFontDataResolver::GetFontData(uint32 fontHeight) const
+	{
+		const FontAtlas* atlas = nullptr;
+
+		if (atlasesCreatedManually)
 		{
-			it->value.fontFace = fontFace;
-			return true;
+			if (fontHeight == 0 || atlases.Empty())
+				return { };
+
+			uintMem i = 0;
+
+			for (; i < atlases.Count(); ++i)
+				if (atlases[i].GetRasterFontHeight() >= fontHeight)
+					break;
+
+			if (i == atlases.Count())
+				--i;
+
+			atlas = &atlases[i];
 		}
 		else
 		{
-			if (it->value.fontFace != fontFace)
+			if (fontHeight == 0 || atlases.Empty())
+				return { };
+
+
+			if (fontHeight <= 8)
 			{
-				it->value.fontData.Clear();
-				it->value.fontFace = fontFace;
-
-				return true;
+				if (atlases[0].GetRasterFontHeight() == 8)
+					atlas = &atlases[0];
+				else
+					atlas = CreateDefaultAtlas(8);
 			}
+			else
+			{
+				int exponent = std::bit_width(fontHeight - 1); //returns the exponent of the next power of 2 (5->3, 8->3, 9->4)
 
-			return false;
+				atlas = GetAtlasDataWithFontHeightInMultiplesOf(fontHeight, 1 << (exponent - 3));
+			}
 		}
+
+		if (atlas == nullptr)
+			return { };
+
+		return {
+			.atlas = atlas,
+			.fontFace = fontFace.GetValue()
+		};
 	}
-	bool FontManager::CreateFontAtlas(StringView name, ArrayView<uint32> fontAtlasPixelSizes, const FontGlyphRasterizer& glyphRasterizer, Graphics::RendererTypeID rendererTypeID, Graphics::GraphicsContext& graphicsContext, bool useCache)
+
+	void FontManager::TextFontDataResolver::SetAtlasSizes(ArrayView<uint32> fontHeights)
 	{
-		auto it = entries.Find(name);
+		FontGlyphRasterizers::AntialiasedFontGlyphRasterizer glyphRasterizer;
+		SetAtlasSizes(fontHeights, glyphRasterizer);
+	}
 
-		if (it.IsNull())
-			return false;
-
-		for (auto& fontAtlasPixelSize : fontAtlasPixelSizes)
+	void FontManager::TextFontDataResolver::SetAtlasSizes(ArrayView<uint32> fontHeights, const FontGlyphRasterizer& glyphRasterizer)
+	{
+		if (fontFace.IsNull())
 		{
-			AtlasData* newAtlasData = nullptr;
-			for (uintMem i = 0; i < it->value.fontData.Count(); ++i)
-			{
-				AtlasData& fontData = it->value.fontData[i];
-				if (fontData.atlas.GetRasterFontHeight() == fontAtlasPixelSize)
-				{
-					newAtlasData = &it->value.fontData[i];
-					break;
-				}
-				else if (fontData.atlas.GetRasterFontHeight() > fontAtlasPixelSize)
-				{
-					newAtlasData = it->value.fontData.AddAt(i);
-					break;
-				}
-			}
+			BLAZE_LOG_ERROR("Creating atlases in a FontManager::TextFontDataResolver but font face is null");
+			return;
+		}
 
-			if (newAtlasData == nullptr)
-				newAtlasData = it->value.fontData.AddBack();
+		atlasesCreatedManually = true;
 
-			auto glyphIndices = it->value.fontFace->GetAllGlyphsInidices();
+		for (auto& fontHeight : fontHeights)
+		{
+			FontAtlas* fontAtlas = AllocateAtlas(fontHeight);
+
+			if (fontAtlas == nullptr || fontAtlas->GetRasterFontHeight() != 0)
+				continue;
+
+			auto glyphIndices = fontFace->GetAllGlyphsInidices();
+
 			FontAtlasDescriptor descriptor{
-				.fontFace = *it->value.fontFace.GetValue(),
-				.rasterFontHeight = fontAtlasPixelSize,
+				.fontFace = *fontFace.GetValue(),
+				.rasterFontHeight = fontHeight,
 				.glyphIndices = glyphIndices,
 				.glyphRasterizer = glyphRasterizer,
 			};
-			
-			bool createAtlas = true;
 
-			newAtlasData->rendererTypeID = rendererTypeID;
+			//if (CheckCache(fontHeight, atlases->atlas))
+			//	return true;
 
-			if (useCache)
-			{
-				Blaze::File file{ Path(Format("cache/{}_{}.bzatlas", name, fontAtlasPixelSize)), FileAccessPermission::Read};
-				
-				if (file.IsOpen())
-				{
-					createAtlas = false;
-					newAtlasData->atlas.Load(file, graphicsContext, resourceManager);
-				}
-			}
-			
-			if (createAtlas)
-			{
-				newAtlasData->atlas.Create(descriptor, graphicsContext, resourceManager);
+			fontAtlas->Create(descriptor, graphicsContext);
 
-				if (useCache)
-				{
-					Blaze::File file{ Path(Format("cache/{}_{}.bzatlas", name, fontAtlasPixelSize)), FileAccessPermission::Write };
-					newAtlasData->atlas.Save(file);
-				}
-			}
+			//CreateCache(fontFaceName, fontHeight, atlases->atlas);
 		}
-
-		return true;
 	}
-	bool FontManager::CreateFontAtlas(StringView name, ArrayView<uint32> fontAtlasPixelSizes, const Graphics::TextRendererBase& textRenderer, bool useCache)
+
+	auto FontManager::TextFontDataResolver::AllocateAtlas(uint32 fontHeight) const-> FontAtlas*
 	{
-		return CreateFontAtlas(name, fontAtlasPixelSizes, textRenderer.GetFontGlyphRasterizer(), textRenderer.GetTypeID(), textRenderer.GetGraphicsContext(), useCache);
+		for (uintMem i = 0; i < atlases.Count(); ++i)
+		{
+			FontAtlas& atlas = atlases[i];
+
+			if (atlas.GetRasterFontHeight() == fontHeight)
+				return &atlases[i];
+			else if (atlas.GetRasterFontHeight() > fontHeight)
+				return atlases.AddAt(i);
+		}
+
+		return atlases.AddBack();
 	}
-	bool FontManager::GetFontAtlas(StringView name, uint32 fontHeight, FontData& fontAtlasData) const
+	auto FontManager::TextFontDataResolver::CreateDefaultAtlas(uint32 fontHeight) const -> FontAtlas*
 	{
-		if (fontHeight == 0.0f || name.Empty())
+		if (fontFace.IsNull())
 		{
-			fontAtlasData.atlas = nullptr;
-			fontAtlasData.fontFace = nullptr;
-			fontAtlasData.rendererTypeID = 0;
-			return false;
+			BLAZE_LOG_ERROR("Creating a atlas in a FontManager::TextFontDataResolver but font face is null");
+			return nullptr;
 		}
 
-		auto it = entries.Find(name);
+		FontAtlas* fontAtlas = AllocateAtlas(fontHeight);
 
-		if (it.IsNull() || it->value.fontData.Empty())
+		if (fontAtlas == nullptr)
+			return nullptr;
+
+		auto glyphIndices = fontFace->GetAllGlyphsInidices();
+
+		FontGlyphRasterizers::AntialiasedFontGlyphRasterizer glyphRasterizer;
+		FontAtlasDescriptor descriptor{
+			.fontFace = *fontFace.GetValue(),
+			.rasterFontHeight = fontHeight,
+			.glyphIndices = glyphIndices,
+			.glyphRasterizer = glyphRasterizer,
+		};
+
+
+		fontAtlas->Create(descriptor, graphicsContext);
+
+		return fontAtlas;
+	}
+	auto FontManager::TextFontDataResolver::GetAtlasDataWithFontHeightInMultiplesOf(uint32 fontHeight, uint32 multiples) const-> FontAtlas*
+	{
+		//round up to a multiple
+		fontHeight = (fontHeight + multiples - 1) / multiples * multiples;
+
+		for (auto& it : atlases)
 		{
-			fontAtlasData.atlas = nullptr;
-			fontAtlasData.fontFace = nullptr;
-			fontAtlasData.rendererTypeID = 0;
-			return false;
-		}
-
-		uintMem i = 0;
-
-		for (; i < it->value.fontData.Count(); ++i)
-			if (it->value.fontData[i].atlas.GetRasterFontHeight() >= fontHeight)
+			if (it.GetRasterFontHeight() > fontHeight)
 				break;
 
-		if (i == it->value.fontData.Count())
-			--i;
+			if (it.GetRasterFontHeight() == fontHeight)
+				return &it;
+		}
 
-		fontAtlasData.fontFace = it->value.fontFace.GetValue();
-		fontAtlasData.atlas = &it->value.fontData[i].atlas;
-		fontAtlasData.rendererTypeID = it->value.fontData[i].rendererTypeID;
-		return true;
+		return CreateDefaultAtlas(fontHeight);
 	}
-	void FontManager::AddToScreen(Screen& screen)
-	{
-		screen.dataMap.map.Insert<FontManager*>("font manager", this);
-	}
-	FontManager* FontManager::GetScreenFontManager(Screen& screen)
-	{
-		auto it = screen.dataMap.map.Find("font manager");
 
-		if (it.IsNull())
-			return nullptr;
-
-		auto ptr = it.GetValue<FontManager*>();
-
-		if (ptr == nullptr)
-			return nullptr;
-
-		return *ptr;
-	}
 }

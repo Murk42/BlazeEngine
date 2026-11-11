@@ -34,10 +34,12 @@ namespace Blaze
 	template<IsDerivedFrom<AppLayer> T, typename ...Args> requires IsConstructibleFrom<T, Args...>
 	inline void AppLayerCreationData::Initialize(Args&& ...args)
 	{
-		constructFunction = [](VirtualTupleBase& arguments) {
-			return apply([&](auto&& ... args) { return Handle<AppLayer>::CreateDerived<T>(std::forward<Args>(args)...); }, std::move(static_cast<Tuple<Args...>&>(static_cast<VirtualTuple<Args...>&>(arguments))));
+		constructFunction = [](VirtualTupleBase& arguments) -> Handle<AppLayer> {
+			Tuple<Args...>& tuple = static_cast<Tuple<Args...>&>(static_cast<VirtualTuple<Args...>&>(arguments));
+			return apply([](auto&& ... args) { return Handle<T>::Create(std::forward<Args>(args)...); }, std::move(tuple));
 			};
-		arguments = Handle<VirtualTupleBase>::CreateDerived<VirtualTuple<Args...>>(std::forward<Args>(args)...);
+
+		arguments = Handle<VirtualTuple<Args...>>::Create(std::forward<Args>(args)...);
 	}
 	template<IsDerivedFrom<AppLayer> T, typename ...Args> requires IsConstructibleFrom<T, Args...>
 	inline AppLayerCreationData AppLayerCreationData::New(Args && ...args)

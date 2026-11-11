@@ -1,11 +1,11 @@
 #pragma once
-#include "BlazeEngine/Graphics/Core/RendererBase.h"
+#include "BlazeEngine/Graphics/Core/IRenderer.h"
 #include "BlazeEngine/Graphics/Core/OpenGL/RenderContext_OpenGL.h"
 #include "BlazeEngine/Graphics/Core/OpenGL/GraphicsContext_OpenGL.h"
 
 namespace Blaze::Graphics::OpenGL
 {	
-	class BLAZE_API RendererBase_OpenGL : public virtual RendererBase
+	class BLAZE_API RendererBase_OpenGL : public virtual IRenderer
 	{
 	public:
 		GraphicsContext_OpenGL& graphicsContext;

@@ -1,7 +1,7 @@
 #pragma once
 #include "BlazeEngine/Core/BlazeEngineCoreDefines.h"
 #include "BlazeEngine/Core/Math/Math.h"
-#include "BlazeEngine/Core/Type/IntegerTraits.h"
+#include "BlazeEngine/Core/Type/NumberTraits.h"
 
 namespace Blaze
 {

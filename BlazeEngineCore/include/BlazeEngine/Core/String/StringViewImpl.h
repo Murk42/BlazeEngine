@@ -22,43 +22,49 @@ namespace Blaze
 	}
 
 	template<typename Char>
+	template<uintMem Size>
+	inline constexpr GenericStringView<Char>::GenericStringView(const Char(&arr)[Size])
+	{
+		Assign(arr, Size);
+	}
+	template<typename Char>
 	template<TriviallyConvertibleCharacter<Char> Char2>
-	inline constexpr GenericStringView<Char>::GenericStringView(GenericStringIterator<const Char2> begin, GenericStringIterator<const Char2> end)
+	inline GenericStringView<Char>::GenericStringView(GenericStringIterator<const Char2> begin, GenericStringIterator<const Char2> end)
 		: ptr(nullptr), count(0)
 	{
 		Assign(reinterpret_cast<const Char*>(begin.Ptr()), end - begin);
 	}
 	template<typename Char>
 	template<TriviallyConvertibleCharacter<Char> Char2>
-	inline constexpr GenericStringView<Char>::GenericStringView(const Char2* begin, const Char2* end)
+	inline GenericStringView<Char>::GenericStringView(const Char2* begin, const Char2* end)
 		: ptr(nullptr), count(0)
 	{
 		Assign(reinterpret_cast<const Char*>(begin), end - begin);
 	}
 	template<typename Char>
 	template<TriviallyConvertibleCharacter<Char> Char2>
-	inline constexpr GenericStringView<Char>::GenericStringView(GenericStringIterator<const Char2> begin, uintMem count)
+	inline GenericStringView<Char>::GenericStringView(GenericStringIterator<const Char2> begin, uintMem count)
 		: ptr(nullptr), count(0)
 	{
 		Assign(reinterpret_cast<const Char*>(begin.Ptr()), count);
 	}
 	template<typename Char>
 	template<TriviallyConvertibleCharacter<Char> Char2>
-	inline constexpr GenericStringView<Char>::GenericStringView(const Char2* begin, uintMem count)
+	inline GenericStringView<Char>::GenericStringView(const Char2* begin, uintMem count)
 		: ptr(nullptr), count(0)
 	{
 		Assign(reinterpret_cast<const Char*>(begin), count);
 	}
 	template<typename Char>
 	template<TriviallyConvertibleCharacter<Char> Char2, uintMem Size>
-	constexpr GenericStringView<Char>::GenericStringView(const Char2(&arr)[Size])
+	inline GenericStringView<Char>::GenericStringView(const Char2(&arr)[Size])
 		: ptr(nullptr), count(0)
 	{
 		Assign(reinterpret_cast<const Char*>(arr), Size);
 	}
 	template<typename Char>
 	template<ContainerConvertibleToString<const Char> Container> requires ContiguousContainer<Container>
-	inline constexpr GenericStringView<Char>::GenericStringView(const Container& container)
+	inline GenericStringView<Char>::GenericStringView(const Container& container)
 		: ptr(nullptr), count(0)
 	{
 		Assign(reinterpret_cast<const Char*>(container.Ptr()), container.Count());
@@ -83,7 +89,7 @@ namespace Blaze
 	inline constexpr GenericStringView<Char> GenericStringView<Char>::SubString(intMem start) const
 	{
 		if (start < 0)
-			start += static_cast<intMem>(count);		
+			start += static_cast<intMem>(count);
 
 		if (start < 0 || start > static_cast<intMem>(count))
 			BLAZE_LOG_FATAL_BASIC("Invalid substring");
@@ -621,6 +627,14 @@ namespace Blaze
 			return { };
 
 		return StringView(buffer, end).ConvertToStringType<Char, StringAllocator>();
+	}
+	template<typename Char>
+	inline GenericStringView<Char> GenericStringView<Char>::CreateFromUnsafePointer(const Char* ptr)
+	{
+		const Char* end = ptr;
+		while (*end != 0)
+			++end;
+		return GenericStringView<Char>(ptr, end);
 	}
 	template<typename Char>
 	constexpr const Char* GenericStringView<Char>::Ptr() const

@@ -4,82 +4,21 @@
 
 namespace Blaze::UI::Nodes
 {
-	Slider::Slider()
-		: renderUnitDirty(true), handleSize(30, 12), trackThickness(1), value(0.0f), draggingMouseOffset(0)
-	{
-		dataMap.SetTypeName("Slider");
-		
-		SetTransform({ .size = { 200, 20 } });
-
-		finalTransformUpdatedEventDispatcher.AddHandler<&Slider::FinalTransformUpdatedEvent>(*this);
-		mouseHitStatusChangedEventDispatcher.AddHandler<&Slider::MouseHitStatusChangedEvent>(*this);
-		mouseMotionEventDispatcher.AddHandler<&Slider::MouseMotionEvent>(*this);
-	}
 	Slider::Slider(Node& parent, const NodeTransform& transform, float value, Vec2f handleSize, float trackThickness, const SliderStyle& style)
-		: Slider()
+		: Node(parent, transform), value(0.0f), handleSize(30, 12), trackThickness(1), draggingMouseOffset(0)
 	{
 		SetStyle(style);
 		SetTrackThickness(trackThickness);
 		SetHandleSize(handleSize);
 		SetValue(value);
-		SetTransform(transform);
-		SetParent(&parent);
 	}
-	Slider::~Slider()
+	Slider::~Slider() = default;
+	void Slider::SetStyle(const SliderStyle& newStyle)
 	{
-		finalTransformUpdatedEventDispatcher.RemoveHandler<&Slider::FinalTransformUpdatedEvent>(*this);
-		mouseHitStatusChangedEventDispatcher.RemoveHandler<&Slider::MouseHitStatusChangedEvent>(*this);
-		mouseMotionEventDispatcher.RemoveHandler<&Slider::MouseMotionEvent>(*this);
-	}
-	/*Node::HitStatus Slider::HitTest(Vec2f screenPosition)
-	{
-		auto transform = GetFinalTransform();
-		Vec2f right = Vec2f(Math::Cos(transform.rotation), Math::Sin(transform.rotation));
-		Vec2f up = Vec2f(-right.y, right.x);
-
-		Vec2f nodePosition = screenPosition - transform.position;
-
-		nodePosition = {
-			right.DotProduct(nodePosition),
-			up.DotProduct(nodePosition),
-		};
-
-		auto InRect = [](Vec2f point, Rectf rect) { return point.x >= rect.x && point.x < rect.x + rect.w && point.y >= rect.y && point.y < rect.y + rect.h; };
-
-		Rectf handleHitbox;
-		handleHitbox.size = {
-			handleSize.x,
-			std::max(handleSize.y, trackThickness)
-		};
-		handleHitbox.pos = {
-			transform.size.x > handleHitbox.size.x ? (transform.size.x - handleHitbox.size.x) * value : (transform.size.x - handleHitbox.size.x) * 0.5f,
-			(transform.size.y - handleHitbox.size.y) / 2
-		};
-
-		if (InRect(nodePosition, handleHitbox))
-			return HitStatus::HitBlocking;
-
-		Rectf trackHitbox;
-		trackHitbox.size = {
-			transform.size.x,
-			trackThickness > 10 ? trackThickness : 10
-		};
-		trackHitbox.pos = {
-			0,
-			(transform.size.y - trackHitbox.size.y) / 2
-		};
-
-		if (InRect(nodePosition, trackHitbox))
-			return HitStatus::HitBlocking;
-
-		return HitStatus::NotHit;
-	}*/
-	void Slider::SetStyle(const SliderStyle& style)
-	{
-		this->style = style;
+		style = newStyle;
 			
-		handleRenderUnit.style = style.handleStyle;
-		trackRenderUnit.style = style.trackStyle;
+		handleRenderComponent.SetStyle(newStyle.handleStyle);
+		trackRenderComponent.SetStyle(newStyle.trackStyle);
 
 		UpdateColor();
 	}
@@ -87,72 +26,41 @@ namespace Blaze::UI::Nodes
 	{
 		return style;
 	}
-	void Slider::SetValue(float value)
+	void Slider::SetValue(float newValue)
 	{
-		if (value < 0.0f)
-			value = 0.0f;
-		else if (value > 1.0f)
-			value = 1.0f;
+		if (newValue < 0.0f)
+			newValue = 0.0f;
+		else if (newValue > 1.0f)
+			newValue = 1.0f;
 
-		if (this->value != value)
-		{
-			this->value = value;
-			renderUnitDirty = true;
+		if (value == newValue)
+			return;
 
-			if (valueChangedCallback)
-				valueChangedCallback(value);
-			valueChangedEventDispatcher.Call({ *this });
+		this->value = newValue;
+		UpdateHandleRenderUnit();
 
-			InvalidateHitTest();
-		}
+		if (valueChangedCallback)
+			valueChangedCallback(newValue);
+		valueChangedEventDispatcher.Call({ *this });
 	}
-	void Slider::SetHandleSize(Vec2f handleSize)
+	void Slider::SetHandleSize(Vec2f newHandleSize)
 	{
-		if (handleSize.x < 1.0f)
-			handleSize.x = 1.0f;
-		if (handleSize.y < 1.0f)
-			handleSize.y = 1.0f;
+		newHandleSize.x = std::max(newHandleSize.x, 1.0f);
+		newHandleSize.y = std::max(newHandleSize.y, 1.0f);
 
-		this->handleSize = handleSize;
-		renderUnitDirty = true;
-
-		InvalidateHitTest();
+		handleSize = newHandleSize;
+		UpdateHandleRenderUnit();
 	}
 	void Slider::SetTrackThickness(float thickness)
 	{
-		if (thickness < 1.0f)
-			thickness = 1.0f;
+		thickness = std::max(thickness, 1.0f);
 
 		trackThickness = thickness;
-		renderUnitDirty = true;
-	}
-	void Slider::SetValueChangedCallback(std::function<void(float)> valueChangedCallback)
-	{
-		this->valueChangedCallback = valueChangedCallback;
-	}
-	bool Slider::PreRender(const Graphics::RenderContext& renderContext)
-	{
-		if (!renderUnitDirty)
-			return false;
-
-		renderUnitDirty = false;
-
 		UpdateTrackRenderUnit();
-		UpdateHandleRenderUnit();
-
-		return false;
 	}
-	RenderUnitBase* Slider::GetRenderUnit(uintMem index)
+	void Slider::SetValueChangedCallback(std::function<void(float)> newValueChangedCallback)
 	{
-		switch (index)
-		{
-		case 0:
-			return &trackRenderUnit;
-		case 1:
-			return &handleRenderUnit;
-		default:
-			return nullptr;
-		}
+		valueChangedCallback = std::move(newValueChangedCallback);
 	}
 	static float Mix(float a, float b, float t)
 	{
@@ -177,21 +85,24 @@ namespace Blaze::UI::Nodes
 	}
 	void Slider::UpdateColor()
 	{
-		if (IsDown())
+		PanelStyle panelStyle = handleRenderComponent.GetStyle();
+		if (buttonComponent.IsDown())
 		{
-			handleRenderUnit.style.fillColor = Mix(style.handleStyle.fillColor, style.pressedTint);
-			handleRenderUnit.style.borderColor = Mix(style.handleStyle.borderColor, style.pressedTint);
+			panelStyle.fillColor = Mix(style.handleStyle.fillColor, style.pressedTint);
+			panelStyle.borderColor = Mix(style.handleStyle.borderColor, style.pressedTint);
 		}
-		else if (IsMouseOver())
+		else if (buttonComponent.IsMouseOver())
 		{
-			handleRenderUnit.style.fillColor = Mix(style.handleStyle.fillColor, style.highlightTint);
-			handleRenderUnit.style.borderColor = Mix(style.handleStyle.borderColor, style.highlightTint);
+			panelStyle.fillColor = Mix(style.handleStyle.fillColor, style.highlightTint);
+			panelStyle.borderColor = Mix(style.handleStyle.borderColor, style.highlightTint);
 		}
 		else
 		{
-			handleRenderUnit.style.fillColor = style.handleStyle.fillColor;
-			handleRenderUnit.style.borderColor = style.handleStyle.borderColor;
+			panelStyle.fillColor = style.handleStyle.fillColor;
+			panelStyle.borderColor = style.handleStyle.borderColor;
 		}
+
+		handleRenderComponent.SetStyle(std::move(panelStyle));
 	}
 	void Slider::UpdateHandleRenderUnit()
 	{
@@ -199,17 +110,18 @@ namespace Blaze::UI::Nodes
 
 		Vec2f finalHandleSize = handleSize * GetFinalScale();
 
-		handleRenderUnit.pos = TransformFromLocalToFinalSpace(CalculateHandlePos());
-		handleRenderUnit.right = finalTransform.Right() * finalHandleSize.x;
-		handleRenderUnit.up = finalTransform.Up() * finalHandleSize.y;
+		handleRenderComponent.SetTransform(
+			TransformFromLocalToFinalSpace(CalculateHandlePos()) - finalTransform.position, 
+			finalHandleSize);
 	}
 	void Slider::UpdateTrackRenderUnit()
 	{
 		const auto& finalTransform = GetFinalTransform();
 
-		trackRenderUnit.pos = finalTransform.position + Vec2f(0, (finalTransform.size.y - trackThickness) / 2);
-		trackRenderUnit.right = finalTransform.Right() * finalTransform.size.x;
-		trackRenderUnit.up = finalTransform.Up() * trackThickness * GetFinalScale();
+		trackRenderComponent.SetTransform(
+			Vec2f(0, (finalTransform.size.y - trackThickness) / 2),
+			Vec2(finalTransform.size.x, trackThickness * GetFinalScale())
+			);
 	}
 	void Slider::SetValueForHandleRelativePos(Vec2f handleRelativePos)
 	{
@@ -226,17 +138,19 @@ namespace Blaze::UI::Nodes
 
 		return handleRelativePos.x >= 0 && handleRelativePos.y >= 0 && handleRelativePos.x < handleSize.x && handleRelativePos.y < handleSize.y;
 	}
-	void Slider::IsDownChanged(bool byMouse, Vec2f pos)
+	void Slider::FinalTransformUpdated(Node& node)
 	{
-		if (IsDown())
-		{	
+		UpdateHandleRenderUnit();
+		UpdateTrackRenderUnit();
+	}
+	void Slider::MouseButtonDown(const MouseButtonDownEvent& event)
+	{
+		if (event.button == Input::MouseButton::Left)
+		{
 			UpdateColor();
 
-			if (!byMouse)
-				return;			
-
 			Vec2f handleRelativePos;
-			if (HitTestHandle(pos, &handleRelativePos))
+			if (HitTestHandle(event.pos, &handleRelativePos))
 				draggingMouseOffset = handleRelativePos.x;
 			else
 			{
@@ -244,30 +158,29 @@ namespace Blaze::UI::Nodes
 				SetValueForHandleRelativePos(handleRelativePos);
 			}
 		}
-		else
+	}
+	void Slider::MouseButtonUp(const MouseButtonUpEvent& event)
+	{
+		if (event.button == Input::MouseButton::Left)
 		{
 			UpdateColor();
 
-			if (!IsMouseOver())
+			if (!buttonComponent.IsMouseOver())
 				Input::SetCursorType(Input::CursorType::Default);
 		}
 	}
-	void Slider::FinalTransformUpdatedEvent(const Node::FinalTransformUpdatedEvent& event)
-	{
-		renderUnitDirty = true;
-	}
-	void Slider::MouseHitStatusChangedEvent(const UIMouseHitStatusChangedEvent& event)
+	void Slider::MouseHitStatusChanged(const MouseHitStatusChangedEvent& event)
 	{		
 		UpdateColor();
 
-		if (IsDown() || IsMouseOver())
+		if (buttonComponent.IsDown() || buttonComponent.IsMouseOver())
 			Input::SetCursorType(Input::CursorType::ResizeEW);
 		else
 			Input::SetCursorType(Input::CursorType::Default);
 	}
-	void Slider::MouseMotionEvent(const UIMouseMotionEvent& event)
+	void Slider::MouseMotion(const MouseMotionEvent& event)
 	{
-		if (IsDown() && event.mouseID == GetPressingMouseID())
+		if (buttonComponent.IsDown() && event.mouseID == inputComponent.GetCapturedMouseID())
 		{
 			Vec2f handleLocalPos = TransformFromFinalToLocalSpace(event.pos) - CalculateHandlePos();
 			SetValueForHandleRelativePos(handleLocalPos);

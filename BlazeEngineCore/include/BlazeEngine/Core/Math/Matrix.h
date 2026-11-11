@@ -208,7 +208,9 @@ namespace Blaze
 				});
 		}
 
-		static constexpr Matrix<T, 4, 4> OrthographicMatrix(T left, T right, T bottom, T top, T near, T far) requires (Sx == 4) && (Sy == 4)
+		//Input z is the view-space depth and is linearly mapped from [near, far] to clip-space z [-1, 1].
+		//Input w is normally 1 and is preserved in the output; therefore no perspective divide is needed for ordinary points.
+		static constexpr Matrix<T, 4, 4> OrthographicProjection(T left, T right, T bottom, T top, T near, T far) requires (Sx == 4) && (Sy == 4)
 		{
 			T rml = right - left;
 			T tmb = top - bottom;
@@ -222,9 +224,20 @@ namespace Blaze
 			m.Transpose();
 			return m;
 		}
-		//After multiplying a vector (the fourth component of the vector'w' is expected to be 1) the x, y, z
-		//components need to be divided by w to get them in clip space (x, y, z will be in the range [-1, 1]).
-		static constexpr Matrix<T, 4, 4> PerspectiveMatrix(T fov, T aspectRatio, T near, T far) requires (Sx == 4) && (Sy == 4)
+		//Before multiplying, provide a clip-space homogeneous vector. Its z component is clip-space depth in [-1, 1].
+		//After multiplying, divide x, y, and z by w for arbitrary homogeneous inputs; with input w == 1, w remains 1.
+		static constexpr Matrix<T, 4, 4> ReverseOrthographicProjection(T left, T right, T bottom, T top, T near, T far) requires (Sx == 4) && (Sy == 4)
+		{
+			return Matrix<T, 4, 4>({
+				(right - left) / T(2), T(0), T(0), (right + left) / T(2),
+				T(0), (top - bottom) / T(2), T(0), (top + bottom) / T(2),
+				T(0), T(0), (far - near) / T(2), -(far + near) / T(2),
+				T(0), T(0), T(0), T(1),
+				});
+		}
+		//After multiplying a view-space vector, divide the output x, y, and z by the output w to obtain normalized device coordinates.
+		//The output z is nonlinear clip-space depth, and output w is the input view-space z. No multiplication by w is needed.
+		static constexpr Matrix<T, 4, 4> PerspectiveProjection(T fov, T aspectRatio, T near, T far) requires (Sx == 4) && (Sy == 4)
 		{
 			T S = T(1) / Math::Tan(fov / T(2));
 
@@ -233,6 +246,20 @@ namespace Blaze
 				T(0), S * aspectRatio	, T(0)							, T(0),
 				T(0), T(0)				, (far + near) / (far - near)	,-2 * near * far / (far - near),
 				T(0), T(0)				, 1	, 0
+				});
+		}
+		//Before multiplying, provide a clip-space homogeneous vector with its nonlinear depth in z and homogeneous scale in w.
+		//After multiplying, divide the output x, y, and z by the output w to recover the Cartesian view-space point.
+		//Do not multiply by w before or after applying this matrix.
+		static constexpr Matrix<T, 4, 4> ReversePerspectiveProjection(T fov, T aspectRatio, T near, T far) requires (Sx == 4) && (Sy == 4)
+		{
+			T S = T(1) / Math::Tan(fov / T(2));
+
+			return Matrix<T, 4, 4>({
+				T(1) / S, T(0), T(0), T(0),
+				T(0), T(1) / (S * aspectRatio), T(0), T(0),
+				T(0), T(0), T(0), T(1),
+				T(0), T(0), -(far - near) / (T(2) * near * far), (far + near) / (T(2) * near * far)
 				});
 		}
 	};	

@@ -11,7 +11,7 @@ bool PreInitialization()
 int Main() 
 {	
 	App app;	
-	app.RegisterRuntimeThread(AppRuntimeThreadCreationData::New<AppThread>().RegisterLayer<MainLayer>()
+	app.RegisterRuntimeThread(AppRuntimeThreadCreationData::New<AppThread>()
 		//.RegisterLayer<UIDebugLayer>()
 	);
 	app.Start();

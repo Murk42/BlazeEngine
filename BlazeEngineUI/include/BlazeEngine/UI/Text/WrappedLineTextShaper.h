@@ -7,12 +7,12 @@ namespace Blaze::UI::Text
 	class WrappedLineTextShaper : public SingleLineTextShaper
 	{
 	public:
-		WrappedLineTextShaper(u8StringView textContext, const Nodes::TextStyle& textStyle, const TextSeparationDataBase& textSeparationData, float maxWidth);
+		WrappedLineTextShaper(u8StringView textContext, const TextStyle& textStyle, const TextSeparationDataBase& textSeparationData, float maxWidth);
 		~WrappedLineTextShaper() override;
 
-		virtual Array<ShapedString> Shape(u8StringView text) override;
+		virtual Array<ShapedString> Shape(u8StringView text) const override;
 	protected:
-		virtual bool ShouldIncludeAtEnd(UnicodeChar character);
+		virtual bool ShouldIncludeAtEnd(UnicodeChar character) const;
 	private:
 		struct FirstGlyphToExceedWidthData
 		{
@@ -57,28 +57,28 @@ namespace Blaze::UI::Text
 		const TextSeparationDataBase& textSeparationData;
 		float maxWidth;
 
-		const ShapedGlyph* FindClusterContainingCharacter(const ArrayView<ShapedGlyph>& glyphs, u8StringViewIterator character);
+		const ShapedGlyph* FindClusterContainingCharacter(const ArrayView<ShapedGlyph>& glyphs, u8StringViewIterator character) const;
 
-		u8StringViewIterator FindEndRoundedToTextUnit(u8StringView text, uint32 level);
-		u8StringViewIterator FindEndRoundedToTextUnit(u8StringView text);
+		u8StringViewIterator FindEndRoundedToTextUnit(u8StringView text, uint32 level) const;
+		u8StringViewIterator FindEndRoundedToTextUnit(u8StringView text) const;
 
-		FirstGlyphToExceedWidthData FirstGlyphToExceedWidth(const ArrayView<ShapedGlyph>& lineGlyphs, float maxWidth);
-		u8StringViewIterator FirstCharacterToPassMinimumSeparationLevel(u8StringView text);
+		FirstGlyphToExceedWidthData FirstGlyphToExceedWidth(const ArrayView<ShapedGlyph>& lineGlyphs, float maxWidth) const;
+		u8StringViewIterator FirstCharacterToPassMinimumSeparationLevel(u8StringView text) const;
 
-		ShapedTailResult ShapeLineTail(const ArrayView<ShapedGlyph>& glyphs, u8StringView text, float maxWidth, bool mustBeConcatableAtBeginning);
-		ShapedHeadResult ShapeLineHead(const ArrayView<ShapedGlyph>& glyphs, u8StringView text);
+		ShapedTailResult ShapeLineTail(const ArrayView<ShapedGlyph>& glyphs, u8StringView text, float maxWidth, bool mustBeConcatableAtBeginning) const;
+		ShapedHeadResult ShapeLineHead(const ArrayView<ShapedGlyph>& glyphs, u8StringView text) const;
 
-		bool TryReuseGlyphs(WrappedLineResult& result, const ArrayView<ShapedGlyph>& glyphs, u8StringView text);
-		WrappedLineResult WrapLineRaw(const ArrayView<ShapedGlyph>& glyphs, u8StringView text);
+		bool TryReuseGlyphs(WrappedLineResult& result, const ArrayView<ShapedGlyph>& glyphs, u8StringView text) const;
+		WrappedLineResult WrapLineRaw(const ArrayView<ShapedGlyph>& glyphs, u8StringView text) const;
 
-		void HandleEmptyLine(WrappedLineResult& wrappedLineResult, u8StringView text, const ArrayView<ShapedGlyph>& glyphs);
-		void IncludeCharactersAtEnd(WrappedLineResult& result, u8StringView text, const ArrayView<ShapedGlyph>& glyphs);
+		void HandleEmptyLine(WrappedLineResult& wrappedLineResult, u8StringView text, const ArrayView<ShapedGlyph>& glyphs) const;
+		void IncludeCharactersAtEnd(WrappedLineResult& result, u8StringView text, const ArrayView<ShapedGlyph>& glyphs) const;
 
-		WrappedLineResult WrapLine(const ArrayView<ShapedGlyph>& glyphs, u8StringView text);
+		WrappedLineResult WrapLine(const ArrayView<ShapedGlyph>& glyphs, u8StringView text) const;
 
-		void DivideLineIntoWrappedLines(Array<ShapedString>& wrappedLines, u8StringView text);
+		void DivideLineIntoWrappedLines(Array<ShapedString>& wrappedLines, u8StringView text) const;
 
-		u8StringView NextLine(u8StringViewIterator it, const u8StringView& text);
-		u8StringView FirstLine(const u8StringView& text);
+		u8StringView NextLine(u8StringViewIterator it, const u8StringView& text) const;
+		u8StringView FirstLine(const u8StringView& text) const;
 	};
 }

@@ -29,7 +29,7 @@ namespace Blaze::Input
         constexpr bool operator==(const State& value) const { return this->value == value; }
         constexpr bool operator!=(const State& value) const { return this->value != value; }
 
-        constexpr explicit operator bool() const { return value != EventProcessedState::NotProcessed; }
+        constexpr explicit operator bool() const { return value == EventProcessedState::Consumed; }
         constexpr operator State() const { return value; }
 
         constexpr EventProcessedState& operator=(const EventProcessedState&) = default;

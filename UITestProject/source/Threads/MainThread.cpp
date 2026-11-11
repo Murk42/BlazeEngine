@@ -1,20 +1,40 @@
 #include "pch.h"
 #include "Threads/MainThread.h"
+#include "Layers/MainLayer.h"
 
 AppThread::AppThread()
-	: GraphicsAppRuntimeThread({ graphicsContext, rendererRegistry, window })
-{ 
+{
+	graphicsContext.GetRendererRegistry().RegisterRenderer(panelRenderer);
+	graphicsContext.GetRendererRegistry().RegisterRenderer(texturedRectRenderer);
+	graphicsContext.GetRendererRegistry().RegisterRenderer(antialiasedTextRenderer);
+	graphicsContext.GetRendererRegistry().RegisterRenderer(quad2DRenderer);
+
+	AddLayer<MainLayer>(uiEngine);
+
+	auto* defaultFontResolver = uiEngine.GetFontManager().AddFontFace("default", resourceManager.LoadResource<UI::FontFace>(UI::FontFace::LoadDefault()));
+	defaultFontResolver->SetAtlasSizes({ 48, 18, 30 });
+
+	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default32", { defaultFontResolver, 32, 0x551111ff_rgba });
+	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default20", { defaultFontResolver, 20, 0xe8e8e8ff_rgba });
+	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default12", { defaultFontResolver, 12, 0xe8e8e8ff_rgba });
+	//uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default6", { defaultFontResolver, 6, 0xe8e8e8ff_rgba });
+
 }
 
 void AppThread::Run()
 {
 	window.SetHiddenFlag(false);
-
+	
 	while (!exit)
 	{
 		Input::GenericInputEvent event;
 		while (window.GetInputEvent(event))
+		{
+			if (!uiEngine.ProcessInputEvent((event)))
 			SendInputEventToLayers(event);
+		}
+
+		uiEngine.Update();
 
 		ForEachLayer<AppLayer>([](auto& layer) {
 				layer.Update();
@@ -30,11 +50,7 @@ void AppThread::Render()
 	target.ClearDepth();
 
 	Graphics::RenderContext_OpenGL renderContext{ target };
-
-	ForEachLayer<GraphicsAppLayer>([&](GraphicsAppLayer& layer)
-		{
-			layer.Render(renderContext);
-		});
+	uiEngine.Render(renderContext);
 
 	window.PresentFramebuffer(target);
 }

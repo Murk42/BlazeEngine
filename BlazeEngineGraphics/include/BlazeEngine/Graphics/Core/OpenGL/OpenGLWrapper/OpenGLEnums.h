@@ -102,18 +102,6 @@ namespace Blaze::Graphics::OpenGL
 		Back,
 		BackAndFront,
 	};
-	enum class TextureWrapping
-	{
-		ClampToBorder = 0x812D,
-		ClampToEdge = 0x812F,
-		MirroredRepeat = 0x8370,
-		Repeat = 0x2901,
-	};
-	enum class TextureSampling
-	{
-		Nearest = 0x2600,
-		Linear = 0x2601,
-	};
 	enum class TextureInternalPixelFormat
 	{
 		RGBA,
@@ -219,10 +207,6 @@ namespace Blaze::Graphics::OpenGL
 		RGBA8UI,
 		RGBA16UI,
 		RGBA32UI
-	};
-	enum class TextureSwizzle
-	{
-		R, G, B, A, One, Zero
 	};
 	enum class IntegerVertexAttributeType
 	{
@@ -447,7 +431,7 @@ namespace Blaze::Graphics::OpenGL
 	ENUM_CLASS_BITWISE_OPERATIONS(GraphicsBufferMapAccessFlags);
 	enum class GraphicsBufferMapType
 	{
-		None = 0,
+		Temporary = 0,
 		PersistentUncoherent = 1,
 		PersistentCoherent = 2,
 	};

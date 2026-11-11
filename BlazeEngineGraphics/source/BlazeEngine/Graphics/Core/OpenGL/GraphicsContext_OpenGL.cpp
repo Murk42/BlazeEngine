@@ -4,13 +4,15 @@
 #include "BlazeEngine/Core/Time/Stopwatch.h"
 #include "BlazeEngine/Graphics/Core/OpenGL/GraphicsContext_OpenGL.h"
 #include "BlazeEngine/Graphics/Core/OpenGL/RenderWindow_OpenGL.h"
+#include "BlazeEngine/Graphics/Core/OpenGL/OpenGLWrapper/Textures/OpenGLTexture2D.h"
 #include "BlazeEngine/External/SDL/SDL.h"
 
-#include "BlazeEngine/Core/Console/Console.h"
 #include <GL/glew.h>
 #include <SDL3/SDL_video.h>
 
 #include <Windows.h>
+
+#include <utility>
 #undef max
 #undef CreateWindow
 
@@ -56,16 +58,18 @@ namespace Blaze::Graphics::OpenGL
 		case GL_DEBUG_SEVERITY_LOW:    _severity = "Low"; break;
 		case GL_DEBUG_SEVERITY_MEDIUM: _severity = "Medium"; break;
 		case GL_DEBUG_SEVERITY_HIGH:   _severity = "High"; break;
-		case GL_DEBUG_SEVERITY_NOTIFICATION: _severity = "Notification"; return; break;
+		case GL_DEBUG_SEVERITY_NOTIFICATION: _severity = "Notification"; return;
 		default: _severity = "Unknown"; break;
 		}
 
-		decltype(&Debug::Logger::LogError) logFunc;
+		String sourceString = "OpenGL (" + _source + ")";
+		String messageString = "Type: " + _type + " | Severity: " + _severity + " | " + _message;
+
 		switch (type)
 		{
 		case GL_DEBUG_TYPE_ERROR:
 		default:
-			logFunc = Debug::Logger::LogError;
+			Debug::Logger::LogError(sourceString, messageString);
 			break;
 		case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR:
 		case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:
@@ -74,15 +78,12 @@ namespace Blaze::Graphics::OpenGL
 		case GL_DEBUG_TYPE_OTHER:
 		case GL_DEBUG_TYPE_PUSH_GROUP:
 		case GL_DEBUG_TYPE_POP_GROUP:
+			Debug::Logger::LogWarning(sourceString, messageString);
 			return;
-			logFunc = Debug::Logger::LogWarning;
-			break;
 		case GL_DEBUG_TYPE_MARKER:
-			logFunc = Debug::Logger::LogDebug;
+			Debug::Logger::LogDebug(sourceString, messageString);
 			break;
 		}
-
-		logFunc("OpenGL (" + _source + ")", "Type: " + _type + " | Severity: " + _severity + " | " + _message, false);
 	}
 
 	static StringView GetProfileTypeName(ProfileType profile)
@@ -91,15 +92,13 @@ namespace Blaze::Graphics::OpenGL
 		{
 		case ProfileType::Compatibility:
 			return "compatibility";
-			break;
 		case ProfileType::Core:
 			return "core";
-			break;
 		case ProfileType::ES:
 			return "ES";
-		default:
-			return StringView();
 		}
+
+		return StringView();
 	}
 	static ProfileType GetProfileType(GLenum profileType)
 	{
@@ -111,22 +110,7 @@ namespace Blaze::Graphics::OpenGL
 		default: return std::numeric_limits<ProfileType>::max();
 		}
 	}
-	static StringView GetOpenGLProfileTypeString(GLenum profile)
-	{
-		switch (profile)
-		{
-		case SDL_GL_CONTEXT_PROFILE_COMPATIBILITY:
-			return "SDL_GL_CONTEXT_PROFILE_COMPATIBILITY";
-			break;
-		case SDL_GL_CONTEXT_PROFILE_CORE:
-			return "SDL_GL_CONTEXT_PROFILE_CORE";
-			break;
-		case SDL_GL_CONTEXT_PROFILE_ES:
-			return "SDL_GL_CONTEXT_PROFILE_ES";
-		default:
-			return StringView();
-		}
-	}
+	
 	static GLenum GetOpenGLProfileType(ProfileType profileType)
 	{
 		switch (profileType)
@@ -424,16 +408,18 @@ namespace Blaze::Graphics::OpenGL
 		{
 			ProfileType _finalProfileType = GetProfileType(finalProfileType);
 
-			if (finalProfileType != _profileType)
+			if (std::cmp_not_equal(finalProfileType, _profileType))
 			{
 				StringView name1 = GetProfileTypeName(properties.profileType);
 				StringView name2 = GetProfileTypeName(_finalProfileType);
 
 				if (!name1.Empty())
+				{
 					if (name2.Empty())
 						BLAZE_LOG_WARNING("Asked for OpenGL " + name1 + " profile, got an invalid value");
 					else
 						BLAZE_LOG_WARNING("Asked for OpenGL " + name1 + " profile, got " + name2);
+				}
 			}
 			properties.profileType = _finalProfileType;
 		}
@@ -443,7 +429,7 @@ namespace Blaze::Graphics::OpenGL
 		int finalMajorVersion = 0;
 		if (SDL_GL_GetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, &finalMajorVersion))
 		{
-			if (finalMajorVersion != properties.majorVersion)
+			if (std::cmp_not_equal(finalMajorVersion, properties.majorVersion))
 				BLAZE_LOG_WARNING("Asked for OpenGL Major Version {} got {}", properties.majorVersion, finalMajorVersion);
 			properties.majorVersion = finalMajorVersion;
 		}
@@ -453,7 +439,7 @@ namespace Blaze::Graphics::OpenGL
 		int finalMinorVersion = 0;
 		if (SDL_GL_GetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, &finalMinorVersion))
 		{
-			if (finalMinorVersion != properties.minorVersion)
+			if (std::cmp_not_equal(finalMinorVersion, properties.minorVersion))
 				BLAZE_LOG_WARNING("Asked for OpenGL Minor Version {} got {}", properties.minorVersion, finalMinorVersion);
 			properties.minorVersion = finalMinorVersion;
 		}
@@ -476,21 +462,23 @@ namespace Blaze::Graphics::OpenGL
 				BLAZE_LOG_ERROR("SDL_GL_GetAttribute failed when called with " #ENUM_NAME ".SDL returned error : \"" + SDL_GetError() + "\"");	\
 		}
 	
-		ValidateMinBitInBuffer(SDL_GL_DEPTH_SIZE, minDepthBufferBitCount, "depth buffer");
-		ValidateMinBitInBuffer(SDL_GL_STENCIL_SIZE, minStencilBufferBitCount, "stencil buffer");
-		ValidateMinBitInBuffer(SDL_GL_RED_SIZE, minRedBitCount, "red channel");
-		ValidateMinBitInBuffer(SDL_GL_GREEN_SIZE, minGreenBitCount, "green channel");
-		ValidateMinBitInBuffer(SDL_GL_BLUE_SIZE, minBlueBitCount, "blue channel");
-		ValidateMinBitInBuffer(SDL_GL_ALPHA_SIZE, minAlphaBitCount, "alpha channel");
+		ValidateMinBitInBuffer(SDL_GL_DEPTH_SIZE, minDepthBufferBitCount, "depth buffer")
+		ValidateMinBitInBuffer(SDL_GL_STENCIL_SIZE, minStencilBufferBitCount, "stencil buffer")
+		ValidateMinBitInBuffer(SDL_GL_RED_SIZE, minRedBitCount, "red channel")
+		ValidateMinBitInBuffer(SDL_GL_GREEN_SIZE, minGreenBitCount, "green channel")
+		ValidateMinBitInBuffer(SDL_GL_BLUE_SIZE, minBlueBitCount, "blue channel")
+		ValidateMinBitInBuffer(SDL_GL_ALPHA_SIZE, minAlphaBitCount, "alpha channel")
 
 		int doublebuffer = false;
 		if (SDL_GL_GetAttribute(SDL_GL_DOUBLEBUFFER, &doublebuffer))
 		{
 			if (doublebuffer != static_cast<int>(properties.doubleBuffer))
+			{
 				if (properties.doubleBuffer)
 					BLAZE_LOG_WARNING("Asked for double buffering got no double buffering");
 				else
 					BLAZE_LOG_WARNING("Asked for no double buffering got double buffering");
+			}
 
 			properties.doubleBuffer = doublebuffer;
 		}
@@ -500,7 +488,7 @@ namespace Blaze::Graphics::OpenGL
 		int framebufferSRGBCapable = false;
 		if (SDL_GL_GetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, &framebufferSRGBCapable))
 		{
-			if (framebufferSRGBCapable != int(properties.framebufferSRGBCapable))
+			if (framebufferSRGBCapable != static_cast<int>(properties.framebufferSRGBCapable))
 				if (properties.framebufferSRGBCapable)
 					BLAZE_LOG_WARNING("Asked for SRGB capable framebuffer, but it wasn't supplied");
 
@@ -512,29 +500,24 @@ namespace Blaze::Graphics::OpenGL
 		return true;
 	}
 
-	GraphicsContext_OpenGL::GraphicsContext_OpenGL()
-		: GraphicsContext_OpenGL(GraphicsContextProperties_OpenGL())
+	GraphicsContext_OpenGL::GraphicsContext_OpenGL(RenderWindow_OpenGL& window, const GraphicsContextProperties_OpenGL& _properties) 
+		: properties(_properties), window(&window), SDLOpenGLContext(nullptr)
 	{
-	}
-	GraphicsContext_OpenGL::GraphicsContext_OpenGL(const GraphicsContextProperties_OpenGL& _properties) :
-		activeWindowHandle(nullptr), properties(_properties), SDLOpenGLContext(nullptr), initWindowHandle(nullptr)
-	{
+		if (window.graphicsContext != nullptr)
+		{
+			BLAZE_LOG_ERROR("Creating a graphics context with a window that is already linked to a graphics context");
+		}
+
 		Stopwatch stopwatch;
 
-		WindowCreateOptions initWindowCreateOptions = _properties.initWindowCreateOptions;
-		initWindowCreateOptions.hidden = true;
-		initWindowCreateOptions.graphicsAPI = WindowGraphicsAPI::OpenGL;
-		initWindowHandle = Window(initWindowCreateOptions).ReleaseHandle();
-		activeWindowHandle = initWindowHandle;
+		window.graphicsContext = this;
 
-		double initWindowCreationTime = stopwatch.Reset();
-
-		BLAZE_LOG_INFO("<color=green><color=green>Successfully<color/><color/> created initializing window ({:.1f}ms)", initWindowCreationTime * 1000);
+		windowDestructionSubscription = window.destructionEventDispatcher.Subscribe(this, &GraphicsContext_OpenGL::WindowDestroyed);
 			
 		if (!SetOpenGLContextAttributes(_properties))
 			return;
 
-		if (!CreateOpenGLContext(initWindowHandle, SDLOpenGLContext))
+		if (!CreateOpenGLContext(window.GetHandle(), SDLOpenGLContext))
 			return;
 
 		double openGLContextInitializationTime = stopwatch.Reset();
@@ -542,7 +525,7 @@ namespace Blaze::Graphics::OpenGL
 		BLAZE_LOG_INFO("<color=green>Successfully<color/> created OpenGL context {}.{} {} profile ({} R{}/G{}/B{}/A{} D{}/S{} DB{} SRGB{}) ({:.1f}ms)",
 			_properties.majorVersion, _properties.minorVersion, GetProfileTypeName(properties.profileType), GetContextFlagsText(_properties.contextFlags),
 			_properties.minRedBitCount, _properties.minGreenBitCount, _properties.minBlueBitCount, _properties.minAlphaBitCount, _properties.minDepthBufferBitCount, _properties.minStencilBufferBitCount,
-			int(_properties.doubleBuffer), int(_properties.framebufferSRGBCapable), openGLContextInitializationTime * 1000);
+			static_cast<int>(_properties.doubleBuffer), static_cast<int>(_properties.framebufferSRGBCapable), openGLContextInitializationTime * 1000);
 
 		if (!InitializeGLEW())
 			return;
@@ -565,87 +548,32 @@ namespace Blaze::Graphics::OpenGL
 		glBlendEquation(GL_FUNC_ADD);
 
 		glClearColor(0, 0, 0, 1);
+
+		SetRenderArea(Vec2i(), window.GetSize());
 	}
 	GraphicsContext_OpenGL::~GraphicsContext_OpenGL()
 	{
-		SDL_GL_DestroyContext((SDL_GLContext)SDLOpenGLContext);
+		SDL_GL_DestroyContext(static_cast<SDL_GLContext>(SDLOpenGLContext));
 		SDLOpenGLContext = nullptr;
-
-		//Destroy window handle
-		Window(initWindowHandle, WindowGraphicsAPI::OpenGL);
+	}
+	RenderWindow* GraphicsContext_OpenGL::GetRenderWindow() const
+	{
+		return window;
+	}
+	Handle<Texture2D> GraphicsContext_OpenGL::CreateTexture()
+	{
+		return Handle<Texture2D_OpenGL>::Create();
 	}
 	void GraphicsContext_OpenGL::MakeContextActive()
 	{
-		if (SDL_GL_MakeCurrent((SDL_Window*)activeWindowHandle, (SDL_GLContext)SDLOpenGLContext) == false)
-			BLAZE_LOG_ERROR("SDL_GL_MakeCurrent() failed. SDL_Error() returnd: \"{}\"", SDL_GetError());
+		if (window == nullptr)
+			BLAZE_LOG_FATAL("Calling MakeContextActive but window is nullptr");
+
+		if (SDL_GL_MakeCurrent(static_cast<SDL_Window*>(window->GetHandle()), static_cast<SDL_GLContext>(SDLOpenGLContext)) == false)
+			BLAZE_LOG_ERROR("SDL_GL_MakeCurrent() failed. SDL_Error() returned: \"{}\"", SDL_GetError());
 	}
-	void GraphicsContext_OpenGL::SetActiveRenderWindow(RenderWindow_OpenGL& renderWindow)
+	void GraphicsContext_OpenGL::WindowDestroyed(const Window::DestructionEvent& event)
 	{
-		if (activeWindowHandle == renderWindow.GetHandle())
-			return;
-
-		if (activeWindowHandle != nullptr)
-		{
-			auto context = BlazeEngineContext::GetEngineContext();
-			if (context == nullptr)
-			{
-				BLAZE_LOG_ERROR("Calling SetActiveRenderWindow but the engine context is not valid");
-			}
-			else
-			{
-				Window* activeWindow = context->GetWindowFromHandle(activeWindowHandle);
-
-				if (activeWindow != nullptr)
-					activeWindow->destructionEventDispatcher.RemoveHandler<&GraphicsContext_OpenGL::ActiveWindowDestroyed>(*this);
-			}
-		}
-
-		activeWindowHandle = renderWindow.GetHandle();
-
-		renderWindow.destructionEventDispatcher.AddHandler<&GraphicsContext_OpenGL::ActiveWindowDestroyed>(*this);
-
-		if (SDL_GL_MakeCurrent((SDL_Window*)activeWindowHandle, (SDL_GLContext)SDLOpenGLContext) == false)
-			BLAZE_LOG_ERROR("SDL_GL_MakeCurrent() failed. SDL_Error() returnd: \"{}\"", SDL_GetError());
-	}
-	void* GraphicsContext_OpenGL::CreateWindow(const WindowCreateOptions& options)
-	{
-		if (initWindowHandle == nullptr || properties.useSeparateInitWindow)
-		{
-			WindowCreateOptions _options = options;
-			_options.graphicsAPI = WindowGraphicsAPI::OpenGL;
-			return Window(_options).ReleaseHandle();
-		}
-
-		Window initWindowView{ std::exchange(initWindowHandle, nullptr), WindowGraphicsAPI::OpenGL };
-
-		Rectf displayRect = Display::GetDisplayRect(initWindowView.GetDisplayIndex());
-		Vec2i pos{
-			options.pos.x == INT_MAX ? static_cast<int>(displayRect.x) + (static_cast<int>(displayRect.w) - static_cast<int>(options.size.x)) / 2 : options.pos.x,
-			options.pos.y == INT_MAX ? static_cast<int>(displayRect.y) + (static_cast<int>(displayRect.h) - static_cast<int>(options.size.y)) / 2 : options.pos.y
-		};
-
-		initWindowView.SetResizableFlag(options.resizable);
-		initWindowView.SetBorderlessFlag(options.borderless);
-		initWindowView.SetMouseGrabbedFlag(options.mouseGrabbed);
-		initWindowView.SetFocusableFlag(options.focusable);
-		initWindowView.SetHiddenFlag(options.hidden);
-		initWindowView.SetAlwaysOnTopFlag(options.alwaysOnTop);
-		initWindowView.SetTitle(options.title);
-		initWindowView.SetPos(pos);
-		initWindowView.SetSize(options.size);
-		initWindowView.SetWindowPresentMode(options.presentMode);
-
-		return initWindowView.ReleaseHandle();
-	}
-	void GraphicsContext_OpenGL::RetrieveWindow(Window& window)
-	{
-		if (!properties.useSeparateInitWindow && initWindowHandle == nullptr)
-			initWindowHandle = window.ReleaseHandle();
-	}
-	void GraphicsContext_OpenGL::ActiveWindowDestroyed(const Window::DestructionEvent& event)
-	{
-		activeWindowHandle = initWindowHandle;
-		if (SDL_GL_MakeCurrent((SDL_Window*)activeWindowHandle, (SDL_GLContext)SDLOpenGLContext) == false)
-			BLAZE_LOG_ERROR("SDL_GL_MakeCurrent() failed. SDL_Error() returnd: \"{}\"", SDL_GetError());
+		BLAZE_LOG_FATAL("Window destroyed while GraphicsContext_OpenGL is alive");
 	}
 }

@@ -21,13 +21,7 @@
     <ClInclude Include="include\BlazeEngine\BlazeEngineUI.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Common\ButtonBase.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="include\BlazeEngine\UI\Core\Node.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Core\NodeDataMap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\BlazeEngine\UI\Core\NodeFinalTransform.h">
@@ -45,19 +39,16 @@
     <ClInclude Include="include\BlazeEngine\UI\Core\Screen.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderableNode.h">
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\IGraphicsSystem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\GraphicsSubSystem.h">
+    <ClInclude Include="include\BlazeEngine\UI\Components\ImageRenderComponent.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\ImageRenderUnit.h">
+    <ClInclude Include="include\BlazeEngine\UI\Components\PanelRenderComponent.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\PanelRenderUnit.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnit.h">
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderComponent.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\BlazeEngine\UI\Nodes\EmptyNode.h">
@@ -81,10 +72,10 @@
     <ClInclude Include="include\BlazeEngine\UI\Text\FontFace.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Input\InputSubSystem.h">
+    <ClInclude Include="include\BlazeEngine\UI\Input\IInputSystem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Input\InputNode.h">
+    <ClInclude Include="include\BlazeEngine\UI\Input\InputComponent.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="source\BlazeEngine\UI\Files\Consola.h">
@@ -120,7 +111,7 @@
     <ClInclude Include="include\BlazeEngine\UI\Text\TextShaping\TextShaping.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\StaticTextRenderUnit.h">
+    <ClInclude Include="include\BlazeEngine\UI\Components\TextRenderComponent.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\BlazeEngine\UI\Text\TextStyle.h">
@@ -135,25 +126,7 @@
     <ClInclude Include="include\BlazeEngine\UI\UIContext.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Common\System.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Input\InputEvents.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Input\PointerData.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="include\BlazeEngine\UI\Text\FontManager.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\TextRendererBase.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\AntialiasedTextRenderer.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\OpenGL\AntialiasedTextRenderer_OpenGL.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="source\BlazeEngine\UI\Graphics\Shaders\Shaders.h">
@@ -162,16 +135,10 @@
     <ClInclude Include="include\BlazeEngine\UI\Text\FontGlyphRasterizer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\QuadRenderUnit.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="include\BlazeEngine\UI\Nodes\TextInput.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\BlazeEngine\UI\Debug\UIDebugLayer.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Debug\UIDebuggableLayer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="source\BlazeEngine\UI\Debug\UIDebugScreen.h">
@@ -195,16 +162,76 @@
     <ClInclude Include="include\BlazeEngine\UI\Text\WrappedLineTextShaper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\CursorRenderUnit.h">
+    <ClInclude Include="include\BlazeEngine\UI\Components\CursorRenderComponent.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\BlazeEngine\UI\Text\TextLayoutMetadata.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Common\TextInputBase.h">
+    <ClInclude Include="include\BlazeEngine\UI\Nodes\FloatInput.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\UI\Nodes\FloatInput.h">
+    <ClInclude Include="include\BlazeEngine\UI\Core\Engine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\IScreenGraphicsCache.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\OptimalScreenGraphicsCache.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\SimpleScreenGraphicsCache.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="source\BlazeEngine\UI\Input\EngineInputSystem.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="source\BlazeEngine\UI\Graphics\EngineGraphicsSystem.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Core\Signal.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Core\SignalImpl.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Core\Component.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Components\ButtonComponent.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Components\TextInputComponent.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Nodes\TextInputBase.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Core\StyleManager.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Core\StyleID.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\BufferedRenderComponent.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\OpenGL\AntialiasedTextRenderer_OpenGL.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\AntialiasedTextRenderer.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\TextRendererBase.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\ImageView.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\EngineGraphicsSystem.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\UI\Nodes\LabeledButton.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -212,13 +239,7 @@
     <ClCompile Include="source\pch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Common\ButtonBase.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Core\Node.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Core\NodeDataMap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Core\NodeFinalTransform.cpp">
@@ -236,16 +257,13 @@
     <ClCompile Include="source\BlazeEngine\UI\Core\Screen.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\GraphicsSubSystem.cpp">
+    <ClCompile Include="source\BlazeEngine\UI\Components\ImageRenderComponent.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\ImageRenderUnit.cpp">
+    <ClCompile Include="source\BlazeEngine\UI\Components\PanelRenderComponent.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\PanelRenderUnit.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Input\InputNode.cpp">
+    <ClCompile Include="source\BlazeEngine\UI\Input\InputComponent.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Nodes\EmptyNode.cpp">
@@ -278,7 +296,7 @@
     <ClCompile Include="source\BlazeEngine\UI\Text\TextShaping\WrappedTextShaping.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\StaticTextRenderUnit.cpp">
+    <ClCompile Include="source\BlazeEngine\UI\Components\TextRenderComponent.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Nodes\Label.cpp">
@@ -290,19 +308,10 @@
     <ClCompile Include="source\BlazeEngine\UI\Nodes\Slider.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Input\InputSubSystem.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Common\System.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Input\PointerData.cpp">
+    <ClCompile Include="source\BlazeEngine\UI\Input\EngineIInputSystem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Text\FontManager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\Renderers\OpenGL\AntialiasedTextRenderer_OpenGL.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp">
@@ -311,16 +320,7 @@
     <ClCompile Include="source\BlazeEngine\UI\Text\FontGlyphRasterizer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\QuadRenderUnit.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Nodes\TextInput.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Debug\UIDebugLayer.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Debug\UIDebugScreen.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Text\TextCursorControl.cpp">
@@ -344,13 +344,58 @@
     <ClCompile Include="source\BlazeEngine\UI\Text\TextStyle.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\CursorRenderUnit.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="source\BlazeEngine\UI\Common\TextInputBase.cpp">
+    <ClCompile Include="source\BlazeEngine\UI\Components\CursorRenderComponent.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Nodes\FloatInput.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Core\Engine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\OptimalScreenGraphicsCache.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\SimpleScreenGraphicsCache.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Input\IInputSystem.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\EngineGraphicsSystem.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Core\Component.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Components\ButtonComponent.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderComponent.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Components\TextInputComponent.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Nodes\TextInputBase.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Files\UIDebugLayer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\Renderers\OpenGL\AntialiasedTextRenderer_OpenGL.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Core\StyleManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\IGraphicsSystem.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\ImageView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Nodes\LabeledButton.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -360,5 +405,10 @@
   <ItemGroup>
     <None Include="source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.frag" />
     <None Include="source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.vert" />
+    <None Include="source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.vert" />
+    <None Include="source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.frag" />
+  </ItemGroup>
+  <ItemGroup>
+    <Natvis Include="BlazeEngineUIDebugView.natvis" />
   </ItemGroup>
 </Project>

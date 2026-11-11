@@ -9,6 +9,8 @@
 #pragma warning( pop )
 #pragma warning( pop )
 
+#include "BlazeEngine/Core/Type/NumberTraits.h"
+
 namespace Blaze
 {
 	template<typename T, size_t S>
@@ -17,8 +19,13 @@ namespace Blaze
 
 namespace Blaze::Math
 {
-	constexpr long double PI = 3.14159265359;
-	constexpr long double e = 2.71828182846;
+	template<typename T = float>
+	constexpr T PI_v = static_cast<T>(3.14159265359);
+	template<typename T = float>
+	constexpr T e_v = static_cast<T>(2.71828182846);
+
+	constexpr float PI = PI_v<float>;
+	constexpr float e = e_v<float>;
 
 	constexpr float Sin(float radians) { return gcem::sin(radians); }
 	constexpr double Sin(double radians) { return gcem::sin(radians); }

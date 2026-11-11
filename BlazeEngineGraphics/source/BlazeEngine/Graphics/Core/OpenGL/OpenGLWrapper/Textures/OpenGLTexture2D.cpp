@@ -5,102 +5,96 @@
 
 namespace Blaze::Graphics::OpenGL
 {
-	void CalculateAlignmentAndStride(uint width, uintMem byteStride, uint pixelSize, uint& align, uint& pixelStride)
+	namespace
 	{
-		uintMem byteWidth = (uintMem)width * pixelSize;
+		void CalculateAlignmentAndStride(uint width, uintMem byteStride, uint pixelSize, uint& align, uint& pixelStride)
+		{
+			uintMem byteWidth = (uintMem)width * pixelSize;
 
-		if (byteWidth == byteStride)
-		{
-			align = 1;
-		}
-		else
-		{
-			if (byteStride % 8 == 0)
+			if (byteWidth == byteStride)
 			{
-				align = 8;
-			}
-			if (byteStride % 4 == 0)
-			{
-				align = 4;
-			}
-			else if (byteStride % 2 == 0)
-			{
-				align = 2;
+				align = 1;
 			}
 			else
-				align = 1;
-		}
+			{
+				if (byteStride % 8 == 0)
+				{
+					align = 8;
+				}
+				if (byteStride % 4 == 0)
+				{
+					align = 4;
+				}
+				else if (byteStride % 2 == 0)
+				{
+					align = 2;
+				}
+				else
+					align = 1;
+			}
 
-		pixelStride = (uint)byteStride / pixelSize;
+			pixelStride = (uint)byteStride / pixelSize;
+		}
 	}
 
-	Texture2D::Texture2D()
+	Texture2D_OpenGL::Texture2D_OpenGL()
 		: id(0), size(0)
 	{
 		glGenTextures(1, &id);
 
 		//It is important to bind the texture to set it up as a GL_TEXTURE_2D, otherwise glTextureStorage2D wont work
 		glBindTexture(GL_TEXTURE_2D, id);
+
+		Texture2D_OpenGL::SetFilteringOptions(TextureFiltering::Nearest, TextureFiltering::Nearest, TextureFiltering::Nearest);
+		Texture2D_OpenGL::SetWrappingOptions(TextureWrapping::ClampToEdge, TextureWrapping::ClampToEdge);
 	}
-	Texture2D::Texture2D(Texture2D&& tex) noexcept
+	Texture2D_OpenGL::Texture2D_OpenGL(Texture2D_OpenGL&& tex) noexcept
 		: id(tex.id), size(tex.size)
 	{
 		tex.id = 0;
 		tex.size = Vec2u();
 	}
-	Texture2D::Texture2D(Vec2u size, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings)
-		: Texture2D()
+	Texture2D_OpenGL::Texture2D_OpenGL(const Path& path)
+		: Texture2D_OpenGL()
 	{
-		Create(size, internalFormat, settings);
+		Load(path);
 	}
-	Texture2D::Texture2D(BitmapView bm, const Texture2DSettings& settings)
-		: Texture2D()
+	Texture2D_OpenGL::Texture2D_OpenGL(const Path& path, TextureInternalPixelFormat internalFormat)
+		: Texture2D_OpenGL()
 	{
-		Create(bm, settings);
+		Load(path, internalFormat);
 	}
-	Texture2D::Texture2D(BitmapView bm, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings)
-		: Texture2D()
-	{
-		Create(bm, internalFormat, settings);
-	}
-	Texture2D::Texture2D(Path path, const Texture2DSettings& settings)
-		: Texture2D()
-	{
-		Load(path, settings);
-	}
-	Texture2D::Texture2D(Path path, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings)
-		: Texture2D()
-	{
-		Load(path, internalFormat, settings);
-	}
-	Texture2D::~Texture2D()
+	Texture2D_OpenGL::~Texture2D_OpenGL() noexcept
 	{
 		if (id != 0)
 			glDeleteTextures(1, &id);
 	}
-
-	void Texture2D::SetSwizzle(TextureSwizzle red, TextureSwizzle green, TextureSwizzle blue, TextureSwizzle alpha)
+	void Texture2D_OpenGL::Load(const Path& path)
 	{
-		auto set = [&](GLenum channel, TextureSwizzle value)
-			{
-			switch (value)
-			{
-			case TextureSwizzle::R: glTextureParameteri(id, channel, GL_RED); break;
-			case TextureSwizzle::G: glTextureParameteri(id, channel, GL_GREEN); break;
-			case TextureSwizzle::B: glTextureParameteri(id, channel, GL_BLUE); break;
-			case TextureSwizzle::A: glTextureParameteri(id, channel, GL_ALPHA); break;
-			case TextureSwizzle::One: glTextureParameteri(id, channel, GL_ONE); break;
-			case TextureSwizzle::Zero: glTextureParameteri(id, channel, GL_ZERO); break;
-			}
-			};
-
-		set(GL_TEXTURE_SWIZZLE_R, red);
-		set(GL_TEXTURE_SWIZZLE_G, green);
-		set(GL_TEXTURE_SWIZZLE_B, blue);
-		set(GL_TEXTURE_SWIZZLE_A, alpha);
+		Bitmap bm;
+		bm.Load(path);
+		Create(bm.GetSize(), bm.GetColorFormat(), bm.GetColorComponentType());
+		SetPixels(Vec2u(0, 0), bm);
 	}
+	void Texture2D_OpenGL::Load(const Path& path, TextureInternalPixelFormat internalFormat)
+	{
+		Bitmap bm;
+		bm.Load(std::move(path));
+		Create(bm.GetSize(), internalFormat);
+		SetPixels(Vec2u(0, 0), bm);
+	}
+	void Texture2D_OpenGL::Create(Vec2u size, BitmapColorFormat colorFormat, BitmapColorComponentType colorComponent)
+	{
+		TextureInternalPixelFormat internalFormat;
+		if (!BlazeInternalTexturePixelFormat(colorFormat, colorComponent, internalFormat))
+		{
+			BLAZE_LOG_ERROR("Invalid TextureInternalPixelFormat enum value");
+			return;
+		}
 
-	void Texture2D::Create(Vec2u size, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings)
+		Create(size, internalFormat);
+	}
+	void Texture2D_OpenGL::Create(Vec2u size, TextureInternalPixelFormat internalFormat, uint textureLevelCount)
 	{
 		GLenum internalPixelFormat;
 		if (!OpenGLInternalPixelFormat(internalFormat, internalPixelFormat))
@@ -111,82 +105,47 @@ namespace Blaze::Graphics::OpenGL
 
 		this->size = size;
 
-		glTextureStorage2D(id, settings.textureLevelCount, internalPixelFormat, size.x, size.y);
-
-		SetSettings(settings);
+		glTextureStorage2D(id, textureLevelCount, internalPixelFormat, size.x, size.y);
 	}
-	void Texture2D::Create(BitmapView bm, const Texture2DSettings& settings)
+	void Texture2D_OpenGL::SetPixels(Vec2u dstOffset, Texture2D& src, Vec2u srcOffset, Vec2u srcSize)
 	{
-		TextureInternalPixelFormat internalFormat;
-		if (!BlazeInternalTexturePixelFormat(bm.GetPixelFormat(), internalFormat))
-		{
-			BLAZE_LOG_ERROR("Invalid TextureInternalPixelFormat enum value");
+		auto srcDerived = dynamic_cast<Texture2D_OpenGL*>(&src);
+
+		if (srcDerived == nullptr)
 			return;
-		}
 
-		Create(bm.GetSize(), internalFormat, settings);
-
-		SetPixels(Vec2u(), bm, 0);
+		glCopyImageSubData(
+			srcDerived->id,
+			GL_TEXTURE_2D,
+			0,
+			static_cast<GLint>(srcOffset.x),
+			static_cast<GLint>(srcOffset.y),
+			0,
+			id,
+			GL_TEXTURE_2D,
+			0,
+			static_cast<GLint>(dstOffset.x),
+			static_cast<GLint>(dstOffset.y),
+			0,
+			static_cast<GLsizei>(srcSize.x),
+			static_cast<GLsizei>(srcSize.y),
+			1
+		);
 	}
-	void Texture2D::Create(BitmapView bm, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings)
+	void Texture2D_OpenGL::SetPixels(Vec2u offset, BitmapView bm)
 	{
-		Create(bm.GetSize(), internalFormat, settings);
-		SetPixels(Vec2u(), bm, 0);
+		SetPixels(offset, bm, 0);
 	}
-
-	void Texture2D::Load(Path path, const Texture2DSettings& settings)
-	{
-		Bitmap bm;
-
-		bm.Load(path, true);
-		Create(bm, settings);
-	}
-	void Texture2D::Load(Path path, TextureInternalPixelFormat internalFormat, const Texture2DSettings& settings)
-	{
-		Bitmap bm;
-
-		bm.Load(path, true);
-
-		Create(bm, internalFormat, settings);
-	}
-
-	Bitmap Texture2D::GetBitmap(BitmapColorFormat colorFormat, BitmapColorComponentType componentType) const
-	{
-		Bitmap bm;
-		Vec2u size = GetSize();
-		
-		GLenum _format;
-		if (!OpenGLPixelFormat(colorFormat, _format))
-		{
-			BLAZE_LOG_ERROR("Invalid BitmapColorFormat enum value");
-			return { };
-		}
-
-		bm.Create(size, colorFormat, componentType, nullptr);
-
-		GLenum _type;
-		if (!OpenGLPixelType(componentType, _type))
-		{
-			BLAZE_LOG_ERROR("Invalid BitmapComponentColorType enum value");
-			return { };
-		}
-
-		glPixelStorei(GL_PACK_ALIGNMENT, 1);
-		glGetTextureImage(id, 0, _format, _type, static_cast<GLsizei>(bm.GetPixelSize() * size.x * size.y), bm.GetPixels());
-
-		return bm;
-	}
-
-	void Texture2D::SetPixels(Vec2u offset, BitmapView bm, uint textureLevel)
+	void Texture2D_OpenGL::SetPixels(Vec2u offset, BitmapView bm, uint textureLevel)
 	{		
-		GLenum format;
-		if (!OpenGLPixelFormat(bm.GetPixelFormat(), format))
+		GLint format;
+		if (!OpenGLColorFormat(bm.GetColorFormat(), format))
 		{
 			BLAZE_LOG_ERROR("Invalid BitmapColorFormats enum value");
 			return;
 		}
-		GLenum type;
-		if (!OpenGLPixelType(bm.GetPixelType(), type))
+		GLint type;
+		if (!OpenGLComponentType(bm.GetColorComponentType(), type))
 		{
 			BLAZE_LOG_ERROR("Invalid BitmapComponentColorType enum value");
 			return;
@@ -196,44 +155,101 @@ namespace Blaze::Graphics::OpenGL
 		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 		glTextureSubImage2D(id, textureLevel, offset.x, offset.y, bm.GetSize().x, bm.GetSize().y, format, type, bm.GetPixels());
 	}
+	Bitmap Texture2D_OpenGL::GetPixels() const
+	{
+		return GetPixels(Vec2u(0, 0), size);
+	}
+	Bitmap Texture2D_OpenGL::GetPixels(Vec2u offset, Vec2u size) const
+	{
+		GLint _internalFormat = 0;
+		GLint _componentType = 0;
+		GLint _bits = 0;
 
-	void Texture2D::AutoGenerateMipmaps()
+		glGetTextureLevelParameteriv(id, 0, GL_TEXTURE_INTERNAL_FORMAT, &_internalFormat);
+		glGetTextureLevelParameteriv(id, 0, GL_TEXTURE_RED_TYPE, &_componentType);
+		glGetTextureLevelParameteriv(id, 0, GL_TEXTURE_RED_SIZE, &_bits);
+
+		TextureInternalPixelFormat internalFormat;
+		BitmapColorFormat colorFormat;
+		BitmapColorComponentType componentType;
+
+		if (!BlazeInternalTexturePixelFormat(_internalFormat, internalFormat))
+		{
+			BLAZE_LOG_ERROR("Unknown OpenGL internal texture pixel format");
+			return { };
+		}
+
+		if (!BlazeColorFormat(internalFormat, colorFormat))
+		{
+			BLAZE_LOG_ERROR("Failed to convert internal texture pixel format to color format");
+			return { };
+		}
+
+		if (!BlazeComponentType(_componentType, _bits, componentType))
+		{
+			BLAZE_LOG_ERROR("Failed to convert OpenGL color component type and size to Blaze component type");
+			return { };
+		}
+
+		Bitmap bm;
+		bm.Create(size, colorFormat, componentType, nullptr);
+
+		GLint _format;
+		if (!OpenGLColorFormat(colorFormat, _format))
+		{
+			BLAZE_LOG_ERROR("Invalid BitmapColorFormat enum value");
+			return { };
+		}
+
+		GLint _type;
+		if (!OpenGLComponentType(componentType, _type))
+		{
+			BLAZE_LOG_ERROR("Invalid BitmapComponentColorType enum value");
+			return { };
+		}
+
+		glPixelStorei(GL_PACK_ALIGNMENT, 1);
+		glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+		glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
+		glPixelStorei(GL_PACK_SKIP_ROWS, 0);
+		glGetTextureSubImage(id, 0, static_cast<GLint>(offset.x), static_cast<GLint>(offset.y), 0, static_cast<GLsizei>(size.x), static_cast<GLsizei>(size.y), 1, _format, _type, bm.GetStride() * size.y, bm.GetPixels());
+		return bm;
+	}
+	void Texture2D_OpenGL::AutoGenerateMipmaps()
 	{
 		glGenerateTextureMipmap(id);
 	}
-
-	Texture2D& Texture2D::operator=(Texture2D&& tex) noexcept
+	void Texture2D_OpenGL::SetFilteringOptions(TextureFiltering min, TextureFiltering mag, TextureFiltering mip)
 	{
-		if (id != 0)
-			glDeleteTextures(1, &id);
-		id = tex.id;
-		tex.id = 0;
-		size = tex.size;
-		return *this;
+		GLint levels;
+		glGetTextureParameteriv(id, GL_TEXTURE_IMMUTABLE_LEVELS, &levels);
+
+		GLint _min;
+		if (!OpenGLTextureMinSampling(min, mip, levels > 1, _min))
+		{
+			BLAZE_LOG_ERROR("Invalid TextureFiltering enum value");
+			return;
+		}
+		GLint _mag;
+		if (!OpenGLTextureMagSampling(mag, _mag))
+		{
+			BLAZE_LOG_ERROR("Invalid TextureFiltering enum value");
+			return;
+		}
+
+		glTextureParameteri(id, GL_TEXTURE_MIN_FILTER, _min);
+		glTextureParameteri(id, GL_TEXTURE_MAG_FILTER, _mag);
 	}
-
-	void Texture2D::SetSettings(const Texture2DSettings& settings)
+	void Texture2D_OpenGL::SetWrappingOptions(TextureWrapping xWrapping, TextureWrapping yWrapping)
 	{
-		GLenum _min;
-		if (!OpenGLTextureMinSampling(settings.min, settings.mip, settings.textureLevelCount > 1, _min))
-		{
-			BLAZE_LOG_ERROR("Invalid TextureSampling enum value");
-			return;
-		}
-		GLenum _mag;
-		if (!OpenGLTextureMagSampling(settings.mag, _mag))
-		{
-			BLAZE_LOG_ERROR("Invalid TextureSampling enum value");
-			return;
-		}
-		GLenum _xWrap;
-		if (!OpenGLTextureWrapping(settings.xWrap, _xWrap))
+		GLint _xWrap;
+		if (!OpenGLTextureWrapping(xWrapping, _xWrap))
 		{
 			BLAZE_LOG_ERROR("Invalid TextureWrapping enum value");
 			return;
 		}
-		GLenum _yWrap;
-		if (!OpenGLTextureWrapping(settings.yWrap, _yWrap))
+		GLint _yWrap;
+		if (!OpenGLTextureWrapping(yWrapping, _yWrap))
 		{
 			BLAZE_LOG_ERROR("Invalid TextureWrapping enum value");
 			return;
@@ -241,7 +257,34 @@ namespace Blaze::Graphics::OpenGL
 
 		glTextureParameteri(id, GL_TEXTURE_WRAP_S, _xWrap);
 		glTextureParameteri(id, GL_TEXTURE_WRAP_T, _yWrap);
-		glTextureParameteri(id, GL_TEXTURE_MIN_FILTER, _min);
-		glTextureParameteri(id, GL_TEXTURE_MAG_FILTER, _mag);
+	}
+	void Texture2D_OpenGL::SetSwizzlingOptions(TextureSwizzle rSwizzle, TextureSwizzle gSwizzle, TextureSwizzle bSwizzle, TextureSwizzle aSwizzle)
+	{
+		auto set = [&](GLenum channel, TextureSwizzle value)
+		{
+			switch (value)
+			{
+			case TextureSwizzle::R: glTextureParameteri(id, channel, GL_RED); break;
+			case TextureSwizzle::G: glTextureParameteri(id, channel, GL_GREEN); break;
+			case TextureSwizzle::B: glTextureParameteri(id, channel, GL_BLUE); break;
+			case TextureSwizzle::A: glTextureParameteri(id, channel, GL_ALPHA); break;
+			case TextureSwizzle::One: glTextureParameteri(id, channel, GL_ONE); break;
+			case TextureSwizzle::Zero: glTextureParameteri(id, channel, GL_ZERO); break;
+			}
+		};
+
+		set(GL_TEXTURE_SWIZZLE_R, rSwizzle);
+		set(GL_TEXTURE_SWIZZLE_G, gSwizzle);
+		set(GL_TEXTURE_SWIZZLE_B, bSwizzle);
+		set(GL_TEXTURE_SWIZZLE_A, aSwizzle);
+	}
+	Texture2D_OpenGL& Texture2D_OpenGL::operator=(Texture2D_OpenGL&& other) noexcept
+	{
+		if (id != 0)
+			glDeleteTextures(1, &id);
+		id = other.id;
+		other.id = 0;
+		size = other.size;
+		return *this;
 	}
 }

@@ -2,7 +2,7 @@
 #include "BlazeEngine/Core/Memory/Allocator.h"
 #include "BlazeEngine/Core/String/StringCommon.h"
 #include "BlazeEngine/Core/String/UnicodeChar.h"
-#include "BlazeEngine/Core/Type/IntegerTraits.h"
+#include "BlazeEngine/Core/Type/NumberTraits.h"
 
 
 namespace Blaze
@@ -97,7 +97,7 @@ namespace Blaze
 		template<IntegerType T>
 		bool ConvertToInteger(T& to, uint base = 10, GenericStringView<Char>* remainingString = nullptr) const;
 		template<DecimalType T>
-		bool ConvertToDecimal(T& to, FloatStringConvertFormat format, GenericStringView<Char>* remainingString = nullptr) const;
+		bool ConvertToDecimal(T& to, FloatStringConvertFormat format = FloatStringConvertFormat::General, GenericStringView<Char>* remainingString = nullptr) const;
 
 		template<IntegerType T, AllocatorType StringAllocator = Allocator>
 		static GenericString<Char, StringAllocator> Parse(const T& value, uint base = 10, bool uppercase = false, bool showPositiveSign = false);

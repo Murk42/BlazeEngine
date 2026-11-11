@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "BlazeEngine/Core/Time/TimeInterval.h"
-#include "BlazeEngine/Core/Time/TimePoint.h"
+#include "BlazeEngine/Core/Time/ProgramTimePoint.h"
 #include "BlazeEngine/Core/Debug/Logger.h"
 #include "BlazeEngine/Core/BlazeEngineCoreContext.h"
 

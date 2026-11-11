@@ -1,7 +1,6 @@
 #pragma once
-#include "BlazeEngine/UI/Common/ButtonBase.h"
-#include "BlazeEngine/UI/Graphics/RenderableNode.h"
-#include "BlazeEngine/UI/Graphics/RenderUnits/PanelRenderUnit.h"
+#include "BlazeEngine/UI/Components/PanelRenderComponent.h"
+#include "BlazeEngine/UI/Components/ButtonComponent.h"
 #include <functional>
 
 namespace Blaze::UI::Nodes
@@ -14,19 +13,19 @@ namespace Blaze::UI::Nodes
 		PanelStyle handleStyle = {
 			.fillColor = { 0.0f, 0.0f, 0.0f, 1.0f },
 			.borderColor = { 0.9f, 0.9f, 0.9f, 1.0f },
-			.borderWidth = 1,
+			.borderThickness = 1,
 			.cornerRadius = 0,
 		};
 
 		PanelStyle trackStyle = {
 			.fillColor = { 0.0f, 0.0f, 0.0f, 0.2f },
 			.borderColor = { 0.6f, 0.6f, 0.6f, 1.0f },
-			.borderWidth = 1,
+			.borderThickness = 1,
 			.cornerRadius = 0,
 		};
 	};
 
-	class BLAZE_API Slider : public ButtonBase, public RenderableNode
+	class BLAZE_API Slider : public Node
 	{
 	public:
 		struct ValueChangedEvent
@@ -35,27 +34,24 @@ namespace Blaze::UI::Nodes
 		};
 		EventDispatcher<ValueChangedEvent> valueChangedEventDispatcher;
 
-		Slider();
-		Slider(Node& parent, const NodeTransform& transform = { }, float value = 0, Vec2f handleSize = { 30, 12 }, float trackThickness = 1.0f, const SliderStyle& style = {});
-		~Slider();
+		explicit Slider(Node& parent, const NodeTransform& transform = { .size = { 200, 20 } }, float value = 0, Vec2f handleSize = { 30, 12 }, float trackThickness = 1.0f, const SliderStyle& style = {});
+		~Slider() override;
 
-		void SetStyle(const SliderStyle& style);
+		void SetStyle(const SliderStyle& newStyle);
 		SliderStyle GetStyle() const;
 
-		void SetValueChangedCallback(std::function<void(float value)> valueChangedCallback);
+		void SetValueChangedCallback(std::function<void(float value)> newValueChangedCallback);
 
-		void SetValue(float value);
-		void SetHandleSize(Vec2f handleSize);
+		void SetValue(float newValue);
+		void SetHandleSize(Vec2f newHandleSize);
 		void SetTrackThickness(float thickness);
 
 		inline float GetValue() const { return value; }
-
-		bool PreRender(const Graphics::RenderContext& renderContext) override;
-		RenderUnitBase* GetRenderUnit(uintMem index) override;
 	private:
-		PanelRenderUnit handleRenderUnit;
-		PanelRenderUnit trackRenderUnit;
-		bool renderUnitDirty;
+		InputComponent inputComponent{ *this };
+		ButtonComponent buttonComponent{ inputComponent };
+		PanelRenderComponent handleRenderComponent{ *this };
+		PanelRenderComponent trackRenderComponent{ *this };
 
 		SliderStyle style;		
 
@@ -78,9 +74,19 @@ namespace Blaze::UI::Nodes
 
 		void SetValueForHandleRelativePos(Vec2f handleRelativePos);
 
-		void IsDownChanged(bool byMouse, Vec2f pos) override;
-		void FinalTransformUpdatedEvent(const Node::FinalTransformUpdatedEvent& event);
-		void MouseHitStatusChangedEvent(const UIMouseHitStatusChangedEvent& event);
-		void MouseMotionEvent(const UIMouseMotionEvent& event);
+		void FinalTransformUpdated(Node& node);
+		SIGNAL_SUBSCRIPTION(Slider, FinalTransformUpdated, Node::FinalTransformUpdated);
+
+		void MouseButtonDown(const MouseButtonDownEvent& event);
+		SIGNAL_SUBSCRIPTION(Slider, MouseButtonDown, inputComponent.MouseButtonDown);
+
+		void MouseButtonUp(const MouseButtonUpEvent& event);
+		SIGNAL_SUBSCRIPTION(Slider, MouseButtonUp, inputComponent.MouseButtonUp);
+
+		void MouseHitStatusChanged(const MouseHitStatusChangedEvent& event);
+		SIGNAL_SUBSCRIPTION(Slider, MouseHitStatusChanged, inputComponent.MouseHitStatusChanged);
+
+		void MouseMotion(const MouseMotionEvent& event);
+		SIGNAL_SUBSCRIPTION(Slider, MouseMotion, inputComponent.MouseMotion);
 	};
 }

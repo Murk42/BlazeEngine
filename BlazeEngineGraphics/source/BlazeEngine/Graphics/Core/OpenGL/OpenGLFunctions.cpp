@@ -12,6 +12,8 @@
 #include "BlazeEngine/Graphics/Core/OpenGL/Framebuffer_OpenGL.h"
 #include <GL/glew.h>
 #include <SDL3/SDL_video.h>
+
+#include "BlazeEngine/Graphics/Core/OpenGL/OpenGLWrapper/Textures/OpenGLTexture2DArray.h"
 using namespace Blaze::Graphics::OpenGL;
 
 namespace Blaze
@@ -193,9 +195,13 @@ namespace Blaze::Graphics::OpenGL
 	{
 		glBindTexture(GL_TEXTURE_1D, obj == nullptr ? 0 : obj->GetHandle());
 	}
-	void GraphicsContext_OpenGL::SelectTexture(const Texture2D* obj)
+	void GraphicsContext_OpenGL::SelectTexture(const Texture2D_OpenGL* obj)
 	{
 		glBindTexture(GL_TEXTURE_2D, obj == nullptr ? 0 : obj->GetHandle());
+	}
+	void GraphicsContext_OpenGL::SelectTexture(const OpenGL::Texture2DArray_OpenGL* obj)
+	{
+		glBindTexture(GL_TEXTURE_2D_ARRAY, obj == nullptr ? 0 : obj->GetHandle());
 	}
 	void GraphicsContext_OpenGL::SelectVertexBuffer(const GraphicsBuffer* obj)
 	{
@@ -250,7 +256,7 @@ namespace Blaze::Graphics::OpenGL
 	{
 		glUniformBlockBinding(program.GetHandle(), uniformBlockIndex, bindingPoint);
 	}
-	void GraphicsContext_OpenGL::SelectImage(uint slot, const Texture2D& texture, uint level, ImageAccess access, ImageFormat format)
+	void GraphicsContext_OpenGL::SelectImage(uint slot, const Texture2D_OpenGL& texture, uint level, ImageAccess access, ImageFormat format)
 	{
 		glBindImageTexture(slot, texture.GetHandle(), level, GL_FALSE, 0, OpenGLImageAccess(access), OpenGLImageFormat(format));
 	}
@@ -394,7 +400,7 @@ namespace Blaze::Graphics::OpenGL
 		glDrawArrays(OpenGLRenderPrimitive(type), static_cast<GLint>(firstVertexIndex), static_cast<GLsizei>(vertexCount));
 	}
 
-	void GraphicsContext_OpenGL::BlitFramebuffer(FramebufferBase_OpenGL& writeFramebuffer, FramebufferBase_OpenGL& readFramebuffer, Vec2i dstP1, Vec2i dstP2, Vec2i srcP1, Vec2i srcP2, bool copyColor, bool copyDepth, bool copyStencil, TextureSampling sampling)
+	void GraphicsContext_OpenGL::BlitFramebuffer(FramebufferBase_OpenGL& writeFramebuffer, FramebufferBase_OpenGL& readFramebuffer, Vec2i dstP1, Vec2i dstP2, Vec2i srcP1, Vec2i srcP2, bool copyColor, bool copyDepth, bool copyStencil, TextureFiltering sampling)
 	{
 		GLenum mask = 0;
 		if (copyColor) mask |= GL_COLOR_BUFFER_BIT;
@@ -404,14 +410,14 @@ namespace Blaze::Graphics::OpenGL
 		GLenum filter = 0;
 		switch (sampling)
 		{
-		case Blaze::Graphics::OpenGL::TextureSampling::Nearest:
+		case Blaze::Graphics::TextureFiltering::Nearest:
 			filter = GL_NEAREST;
 			break;
-		case Blaze::Graphics::OpenGL::TextureSampling::Linear:
+		case Blaze::Graphics::TextureFiltering::Linear:
 			filter = GL_LINEAR;
 			break;
 		default:
-			BLAZE_LOG_ERROR("Invalid TextureSampling enum value");
+			BLAZE_LOG_ERROR("Invalid TextureFiltering enum value");
 			break;
 		}
 

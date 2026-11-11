@@ -1,15 +1,13 @@
 #pragma once
+#include "BlazeEngine/UI/Core/Signal.h"
+#include "BlazeEngine/UI/Core/Signal.h"
 
 namespace Blaze::UI::Text
 {
 	class TextCursorControl
 	{
 	public:
-		struct StateChangedEvent
-		{
-			TextCursorControl& cursorControl;
-		};
-		mutable EventDispatcher<StateChangedEvent> stateChangedEventDispatcher;
+		mutable Signaler<> StateChanged;
 
 		TextCursorControl();		
 		TextCursorControl(uintMem cursorPos, uintMem maxPos);
@@ -30,4 +28,4 @@ namespace Blaze::UI::Text
 		uintMem focusEnd;
 		uintMem maxPos;
 	};
-}
+} 

@@ -3,6 +3,8 @@
 #include "BlazeEngine/Core/Type/TypeTraits.h"
 #include <new>
 #include <array>
+#include <concepts>  
+#include <utility>
 
 namespace Blaze
 {
@@ -19,6 +21,8 @@ namespace Blaze
 		using Types = TypeGroup<Ts...>;
 		using ValueType = FittedUint<sizeof ... (Ts) + 1>;
 
+		static constexpr ValueType InvalidType = static_cast<ValueType>(sizeof...(Ts));
+
 		Variant();
 		Variant(const Variant& other) requires (IsConstructibleFrom<Ts, const Ts&> && ...);
 		Variant(Variant&& other) noexcept requires (IsConstructibleFrom<Ts, Ts&&> && ...);
@@ -29,6 +33,7 @@ namespace Blaze
 		~Variant();
 
 		ValueType GetValueType() const;
+		bool HasValue() const;
 		template<OneOf<Ts...> T> 
 		bool IsType() const;
 
@@ -49,6 +54,9 @@ namespace Blaze
 
 		template<typename ... Ts2>
 		bool TryConvert(Variant<Ts2...>& other);
+
+		bool operator==(const Variant& other) const requires (std::equality_comparable<Ts> && ...);
+		bool operator!=(const Variant& other) const requires (std::equality_comparable<Ts> && ...);
 
 		Variant& operator=(const Variant& other) requires (IsConstructibleFrom<Ts, const Ts&> && ...);
 		Variant& operator=(Variant&& other) noexcept requires (IsConstructibleFrom<Ts, Ts&&> && ...);
@@ -77,30 +85,61 @@ namespace Blaze
 		static constexpr void CopyAssignSpecific(Variant& object, const Variant& other);
 		template<OneOf<Ts...> T>
 		static constexpr void MoveAssignSpecific(Variant& object, Variant&& other);
+		template<OneOf<Ts...> T>
+		static constexpr bool CompareSpecific(const Variant& a, const Variant& b);
+		
+		template<typename R, typename ... Args>
+		static constexpr R Apply(ValueType type, Function<R, Args&&...> functions[], Args&& ... args);
 
-		template<typename ... Args>
-		static constexpr void Apply(ValueType type, void(*functions[])(Args&&...), Args&& ... args);
-
-		template<typename R, typename T, typename V>
-		static R Invoke(V&& vis, const Variant& var)
+		template<typename R, typename V>
+		static R HandleDefaultVisit(V&& visitor)
 		{
-			static_assert(std::invocable<V, T&> || std::invocable<V>, "Visitor not defined neither for a type or no type");
-
-			if constexpr (std::invocable<V, T&>)
+			if constexpr (SameAs<R, void>)
 			{
-				static_assert(SameAs<std::invoke_result_t<V, T&>, R>, "Unexpected visitor return ");
-				return std::forward<V>(vis)(var.GetValueUnsafe<RemoveCV<T>>());
+				if constexpr (std::invocable<V>)
+				{
+					static_assert(SameAs<std::invoke_result_t<V>, void>, "Unexpected visitor return type for default visitor");
+					std::forward<V>(visitor)();
+				}
+
+				return;
 			}
 			else
 			{
-				static_assert(SameAs<std::invoke_result_t<V>, R>, "Unexpected visitor return ");
-				return std::forward<V>(vis)();
+				static_assert(std::invocable<V>, "If return type is not void a default visitor must be defined");
+				return std::forward<V>(visitor)();
 			}
+		}
+
+		template<typename R, typename T, typename V>
+		static R Invoke(V&& visitor, Variant& var)
+		{
+			if constexpr (std::invocable<V, T&>)
+			{
+				//Need to check SameAs in case that R is void
+				static_assert(SameAs<std::invoke_result_t<V, T&>, R> || IsConvertibleTo<std::invoke_result_t<V, T&>, R>, "Unexpected visitor return type");
+				return std::forward<V>(visitor)(var.GetValueUnsafe<RemoveCV<T>>());
+			}
+			else
+				return HandleDefaultVisit<R, V>(std::forward<V>(visitor));
 		};
+		template<typename R, typename T, typename V>
+		static R Invoke(V&& visitor, const Variant& var)
+		{
+			if constexpr (std::invocable<V, const T&>)
+			{
+				//Need to check SameAs in case that R is void
+				static_assert(SameAs<std::invoke_result_t<V, T&>, R> || IsConvertibleTo<std::invoke_result_t<V, T&>, R>, "Unexpected visitor return type");
+				return std::forward<V>(visitor)(var.GetValueUnsafe<RemoveCV<T>>());
+			}
+			else
+				return HandleDefaultVisit<R, V>(std::forward<V>(visitor));
+		};
+
 	};
 	template<typename ...Ts>
 	inline Variant<Ts...>::Variant()
-		: type(static_cast<ValueType>(sizeof...(Ts)))
+		: type(InvalidType)
 	{
 	}
 	template<typename ...Ts>
@@ -108,14 +147,14 @@ namespace Blaze
 		: type(other.type)
 	{
 		void(*functions[])(Variant&, const Variant&) = { &CopyConstructSpecific<Ts>... };
-		Apply<Variant&, const Variant&>(type, functions, *this, other);
+		Apply<void, Variant&, const Variant&>(type, functions, *this, other);
 	}
 	template<typename ...Ts>
 	inline Variant<Ts...>::Variant(Variant&& other) noexcept requires (IsConstructibleFrom<Ts, Ts&&> && ...)
 		: type(other.type)
 	{
 		void(*functions[])(Variant&, Variant&&) = { &MoveConstructSpecific<Ts>... };
-		Apply<Variant&, Variant&&>(type, functions, *this, std::move(other));
+		Apply<void, Variant&, Variant&&>(type, functions, *this, std::move(other));
 	}
 	template<typename ...Ts>
 	template<OneOf<Ts...> T>
@@ -169,45 +208,23 @@ namespace Blaze
 	template<typename R, typename V>
 	inline R Variant<Ts...>::Visit(V&& visitor)
 	{
-		constexpr void(*table[sizeof...(Ts)])(V&&, Variant&) = { &Invoke<R, const Ts, V>... };
+		constexpr R(*table[sizeof...(Ts)])(V&&, Variant&) = { &Invoke<R, Ts, V>... };
 
 		if (type >= sizeof...(Ts))
-		{
-			if constexpr (std::invocable<V>)
-			{
-				static_assert(SameAs<std::invoke_result_t<V>, R>, "Unexpected visitor return type");
-				return visitor();
-			}
-			else 
-			{
-				static_assert(SameAs<R, void>, "Visitor not defined for invalid type but a non-void return type is expected");
-				return;
-			}
-		}
-
-		return table[static_cast<uintMem>(type)](visitor, *this);
+			return HandleDefaultVisit<R, V>(std::forward<V>(visitor));
+		else
+			return table[static_cast<uintMem>(type)](std::forward<V>(visitor), *this);
 	}
 	template<typename ...Ts>
 	template<typename R, typename V>
 	inline R Variant<Ts...>::Visit(V&& visitor) const
 	{
-		constexpr void(*table[sizeof...(Ts)])(V&&, const Variant&) = { &Invoke<R, const Ts, V>... };
+		constexpr R(*table[sizeof...(Ts)])(V&&, const Variant&) = { &Invoke<R, const Ts, V>... };
 
 		if (type >= sizeof...(Ts))
-		{
-			if constexpr (std::invocable<V>)
-			{
-				static_assert(SameAs<std::invoke_result_t<V>, R>, "Unexpected visitor return type");
-				return visitor();
-			}
-			else
-			{
-				static_assert(SameAs<R, void>, "Visitor not defined for invalid type but a non-void return type is expected");
-				return;
-			}
-		}
-
-		return table[static_cast<uintMem>(type)](std::forward<V>(visitor), *this);
+			return HandleDefaultVisit<R, V>(std::forward<V>(visitor));
+		else
+			return table[static_cast<uintMem>(type)](std::forward<V>(visitor), *this);
 	}
 	template<typename ...Ts>
 	template<OneOf<Ts...> T>
@@ -244,6 +261,24 @@ namespace Blaze
 		else
 			return true;
 	}
+	template <typename ... Ts>
+	bool Variant<Ts...>::operator==(const Variant& other) const requires (std::equality_comparable<Ts> && ...)
+	{
+		if (type != other.type)
+			return false;
+
+		bool(*functions[])(const Variant&, const Variant&) = { &CompareSpecific<Ts>... };
+		return Apply<bool, const Variant&, const Variant&>(type, functions, *this, other);
+	}
+	template <typename ... Ts>
+	bool Variant<Ts...>::operator!=(const Variant& other) const requires (std::equality_comparable<Ts> && ...)
+	{
+		if (type != other.type)
+			return true;
+
+		bool(*functions[])(const Variant&, const Variant&) = { &CompareSpecific<Ts>... };
+		return !Apply<bool, const Variant&, const Variant&>(type, functions, *this, other);
+	}
 	template<typename ...Ts>
 	inline auto Variant<Ts...>::operator=(const Variant& other) -> Variant& requires (IsConstructibleFrom<Ts, const Ts&> && ...)
 	{
@@ -254,7 +289,7 @@ namespace Blaze
 			if (type == other.type && other.type < sizeof...(Ts))
 			{
 				void(*functions[])(Variant&, const Variant&) = { &CopyAssignSpecific<Ts>... };
-				Apply<Variant&, const Variant&>(type, functions, *this, other);
+				Apply<void, Variant&, const Variant&>(type, functions, *this, other);
 				return *this;
 			}
 
@@ -265,7 +300,7 @@ namespace Blaze
 			return *this;
 
 		void(*functions[])(Variant&, const Variant&) = { &CopyConstructSpecific<Ts>... };
-		Apply<Variant&, const Variant&>(type, functions, *this, other);
+		Apply<void, Variant&, const Variant&>(type, functions, *this, other);
 		return *this;
 	}
 	template<typename ...Ts>
@@ -278,7 +313,7 @@ namespace Blaze
 			if (type == other.type && other.type < sizeof...(Ts))
 			{
 				void(*functions[])(Variant&, Variant&&) = { &MoveAssignSpecific<Ts>... };
-				Apply<Variant&, Variant&&>(type, functions, *this, std::move(other));
+				Apply<void, Variant&, Variant&&>(type, functions, *this, std::move(other));
 				return *this;
 			}
 
@@ -289,7 +324,7 @@ namespace Blaze
 			return *this;
 
 		void(*functions[])(Variant&, Variant&&) = { &MoveConstructSpecific<Ts>... };
-		Apply<Variant&, Variant&&>(type, functions, *this, std::move(other));
+		Apply<void, Variant&, Variant&&>(type, functions, *this, std::move(other));
 		return *this;
 	}
 	template<typename ...Ts>
@@ -362,6 +397,11 @@ namespace Blaze
 		return type; 
 	}
 	template<typename ...Ts>
+	inline bool Blaze::Variant<Ts...>::HasValue() const
+	{
+		return type != InvalidType;
+	}
+	template<typename ...Ts>
 	template<OneOf<Ts...> T>
 	inline bool Blaze::Variant<Ts...>::IsType() const
 	{
@@ -373,7 +413,7 @@ namespace Blaze
 		using FunctionType = void(*)(Variant&);
 		FunctionType functions[] = {&DestructSpecific<Ts>...};
 
-		Apply<Variant&>(type, functions, *this);
+		Apply<void, Variant&>(type, functions, *this);
 	}
 	template<typename ...Ts>
 	template<OneOf<Ts...> T>
@@ -406,12 +446,21 @@ namespace Blaze
 		object.GetValueUnsafe<T>() = std::move(other.GetValueUnsafe<T>());
 	}
 	template<typename ...Ts>
-	template<typename ...Args>
-	inline constexpr void Variant<Ts...>::Apply(ValueType type, void(*functions[])(Args&&...), Args&& ...args)
+	template<OneOf<Ts...> T>
+	inline constexpr bool Blaze::Variant<Ts...>::CompareSpecific(const Variant& a, const Variant& b)
+	{
+		return a.GetValueUnsafe<T>() == b.GetValueUnsafe<T>();
+	}
+	template<typename ...Ts>
+	template<typename R, typename ...Args>
+	inline constexpr R Variant<Ts...>::Apply(ValueType type, Function<R, Args&&...> functions[], Args&& ...args)
 	{
 		if (type >= sizeof...(Ts))
-			return;
+			if constexpr (SameAs<R, void>)
+				return;
+			else
+				return { };
 
-		functions[type](std::forward<Args>(args)...);
+		return functions[type](std::forward<Args>(args)...);
 	}
 }

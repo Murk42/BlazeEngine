@@ -13,9 +13,9 @@ namespace Blaze::Graphics::OpenGL
 
 		inline uint GetHandle() const { return id; }
 
-		void ClearColor(Vec4i color = Vec4i(0), uint drawBuffer = 0);
+		void ClearColor(Vec4i color, uint drawBuffer = 0);
 		void ClearColor(Vec4u color = Vec4u(0), uint drawBuffer = 0);
-		void ClearColor(Vec4f color = Vec4f(0.0f), uint drawBuffer = 0);
+		void ClearColor(Vec4f color, uint drawBuffer = 0);
 		void ClearDepth(float value = 1.0f);
 		void ClearStencil(int value = 0);
 		void ClearDepthStencil(float depthValue = 1.0f, int stencilValue = 0);		

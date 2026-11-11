@@ -1,82 +1,28 @@
 #include "pch.h"
 #include "BlazeEngine/UI/Nodes/TextInput.h"
+#include "BlazeEngine/Runtime/IO/Input.h"
+#include "BlazeEngine/UI/Text/SingleLineTextShaper.h"
 
 namespace Blaze::UI::Nodes
 {
-	TextInput::TextInput()
+	TextInput::TextInput(Node& parent, const NodeTransform& transform, u8String text, StyleID styleID, u8String emptyText, StyleID emptyTextStyleID)
+		: TextInputBase(parent, transform, std::move(text), styleID, std::move(emptyText), emptyTextStyleID), enteredText(GetRenderedText())
 	{
 	}
-	TextInput::TextInput(Node& parent, const NodeTransform& transform)
-		: TextInputBase(parent, transform), emptyTextColor(0x404040ff_rgba)
-	{		
-	}
-	TextInput::TextInput(Node& parent, const NodeTransform& transform, const TextStyle& textStyle, u8String emptyText, u8String text)
-		: TextInputBase(parent, transform, textStyle), emptyTextColor(0x404040ff_rgba)
-	{
-		SetEmptyText(emptyText);
-		SetText(text);
-	}
-	TextInput::~TextInput()
-	{
-	}
-	void TextInput::SetText(u8String text)
-	{		
-		SetInputedText(text);
+	TextInput::~TextInput() = default;
 
-		TextEntered();
-	}
-	void TextInput::SetEmptyText(u8String emptyText)
+	void TextInput::OnTextEntered(u8String& text)
 	{
-		this->emptyText = emptyText;
-		InvalidateRenderedText();
-	}
-	void TextInput::SetEmptyTextColor(ColorRGBAf color)
-	{
-		this->emptyTextColor = color;
-		InvalidateRenderedText();
-	}
-	void TextInput::SetValueEnteredCallback(std::function<void(u8StringView)> callback)
-	{
-		this->callback = callback;
-	}
-	void TextInput::PressableFlagChanged()
-	{
-		TextInputBase::PressableFlagChanged();
-		InvalidateRenderedText();
-	}
-	bool TextInput::IsInsertable(UnicodeChar ch) const
-	{
-		return ch.Value() != U'\n';
-	}
-	void TextInput::TextEntered()
-	{
-		enteredText = GetInputedText();	
+		if (text == enteredText)
+			return;
 
-		if (callback)
-			callback(enteredText);
-
-		InvalidateRenderedText();
+		enteredText = text;
+		(void)TextEntered(enteredText);
 	}
-	void TextInput::FilterRenderData(u8String& text, TextStyle& style)
-	{	
-		if (IsPressable())
-		{
-			if (GetInputedText().Empty() && !IsSelected())
-			{
-				style.color = emptyTextColor;
-				text = emptyText;
-			}
-		}
-		else
-		{
-			style.color = 0x606060ff_rgba;
 
-			if (GetInputedText().Empty())
-				text = emptyText;
-		}
-	}
-	void TextInput::SelectedStateChanged(const InputNode::SelectedStateChangedEvent& event)
+	void TextInput::OnTextDiscarded(u8String& text)
 	{
-		InvalidateRenderedText();
+		text = enteredText;
 	}
+	
 }

@@ -2,7 +2,7 @@
 #include "BlazeEngine/Core/BlazeEngineCoreDefines.h"
 #include "BlazeEngine/Core/Memory/Allocator.h"
 #include "BlazeEngine/Core/String/StringCommon.h"
-#include "BlazeEngine/Core/Type/IntegerTraits.h"
+#include "BlazeEngine/Core/Type/NumberTraits.h"
 
 namespace Blaze
 {
@@ -25,18 +25,20 @@ namespace Blaze
 		constexpr GenericStringView() = default;
 		constexpr GenericStringView(const GenericStringView& other) = default;
 		constexpr GenericStringView(GenericStringView&& other) noexcept = default;
+		template<uintMem Size>
+		constexpr GenericStringView(const Char(&arr)[Size]);
 		template<TriviallyConvertibleCharacter<Char> Char2>
-		constexpr GenericStringView(GenericStringIterator<const Char2> begin, GenericStringIterator<const Char2> end);
+		GenericStringView(GenericStringIterator<const Char2> begin, GenericStringIterator<const Char2> end);
 		template<TriviallyConvertibleCharacter<Char> Char2>
-		constexpr GenericStringView(const Char2* begin, const Char2* end);
+		GenericStringView(const Char2* begin, const Char2* end);
 		template<TriviallyConvertibleCharacter<Char> Char2>
-		constexpr GenericStringView(GenericStringIterator<const Char2> begin, uintMem count);
+		GenericStringView(GenericStringIterator<const Char2> begin, uintMem count);
 		template<TriviallyConvertibleCharacter<Char> Char2>
-		constexpr GenericStringView(const Char2* begin, uintMem count);
+		GenericStringView(const Char2* begin, uintMem count);
 		template<TriviallyConvertibleCharacter<Char> Char2, uintMem Size>
-		constexpr GenericStringView(const Char2(&arr)[Size]);
+		GenericStringView(const Char2(&arr)[Size]);
 		template<ContainerConvertibleToString<const Char> Container> requires ContiguousContainer<Container>
-		constexpr GenericStringView(const Container& container);
+		GenericStringView(const Container& container);
 
 		constexpr bool Empty() const;
 		constexpr uint64 Hash() const;
@@ -87,12 +89,14 @@ namespace Blaze
 		template<IntegerType T>
 		bool ConvertToInteger(T& to, uint base = 10, GenericStringView* remainingString = nullptr) const;
 		template<DecimalType T>
-		bool ConvertToDecimal(T& to, FloatStringConvertFormat format, GenericStringView* remainingString = nullptr) const;
+		bool ConvertToDecimal(T& to, FloatStringConvertFormat format = FloatStringConvertFormat::General, GenericStringView* remainingString = nullptr) const;
 
 		template<IntegerType T, AllocatorType StringAllocator = DefaultAllocator>
 		static GenericString<Char, StringAllocator> Parse(const T& value, uint base = 10, bool uppercase = false, bool showPositiveSign = false);
 		template<DecimalType T, AllocatorType StringAllocator = DefaultAllocator>
 		static GenericString<Char, StringAllocator> Parse(const T& value, FloatStringParseFormat format = FloatStringParseFormat::General);
+
+		static GenericStringView<Char> CreateFromUnsafePointer(const Char* ptr);
 
 		constexpr const Char* Ptr() const;
 		constexpr uintMem Count() const;

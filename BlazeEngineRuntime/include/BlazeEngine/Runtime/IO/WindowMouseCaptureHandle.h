@@ -10,11 +10,12 @@ namespace Blaze
 	public:
 		struct MouseCaptureLostEvent { WindowMouseCaptureHandle& handle; };
 
-		using CapturedMouseEvent = Variant<Input::MouseButtonDownEvent, Input::MouseButtonUpEvent, Input::MouseScrollEvent, MouseCaptureLostEvent>;
+		using CapturedMouseEvent = Variant<Input::MouseMotionEvent, Input::MouseButtonDownEvent, Input::MouseButtonUpEvent, Input::MouseScrollEvent, MouseCaptureLostEvent>;
 
 		WindowMouseCaptureHandle();
 		WindowMouseCaptureHandle(EventHandlerData<CapturedMouseEvent> eventHandlerData);
-		~WindowMouseCaptureHandle();
+		WindowMouseCaptureHandle(WindowMouseCaptureHandle&& other) = delete;
+		~WindowMouseCaptureHandle(); 
 
 		bool IsCapturingMouse();
 		bool ReleaseMouseCapture();

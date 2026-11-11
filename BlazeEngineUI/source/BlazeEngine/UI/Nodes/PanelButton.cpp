@@ -4,39 +4,43 @@
 
 namespace Blaze::UI::Nodes
 {
-	PanelButton::PanelButton()
+	PanelButton::PanelButton(Node& parent)
+		: Node(parent)
 	{
-		dataMap.SetTypeName("PanelButton");
 	}
-	PanelButton::PanelButton(Node& parent, const NodeTransform& transform, const PanelButtonStyle& style)
-		: PanelButton()
-	{
-		SetStyle(style);
-		SetTransform(transform);
-		SetParent(&parent);
-	}
-	PanelButton::~PanelButton()
+	PanelButton::PanelButton(Node& parent, const NodeTransform& transform, const StyleID& style)
+		: Node(parent, transform), styleID(style)
 	{
 	}
 	void PanelButton::SetPressedCallback(const std::function<void()>& callback)
 	{
 		this->pressedCallback = callback;
 	}
-	void PanelButton::SetStyle(const PanelButtonStyle& style)
+	void PanelButton::SetStyleID(StyleID newStyleID)
 	{
-		this->style = style;
-
-		renderUnit.style = style.panelStyle;
-
+		this->styleID = newStyleID;
+	}
+	void PanelButton::SetStyle(const PanelButtonStyle& newStyle)
+	{
+		this->styleID = StyleID();
+		this->style = newStyle;
 		UpdateColor();
+	}
+	StyleID PanelButton::GetStyleID() const
+	{
+		return styleID;
 	}
 	PanelButtonStyle PanelButton::GetStyle() const
 	{
 		return style;
 	}
-	RenderUnitBase* PanelButton::GetRenderUnit(uintMem index)
+	void PanelButton::UpdateStyles(StyleManager& styleManager)
 	{
-		return index == 0 ? &renderUnit : nullptr;
+		if (styleID != StyleID())
+		{
+			style = styleManager.GetStyle<PanelButtonStyle>(styleID);
+			UpdateColor();
+		}
 	}
 	static float Mix(float a, float b, float t)
 	{
@@ -48,45 +52,48 @@ namespace Blaze::UI::Nodes
 	}
 	void PanelButton::UpdateColor()
 	{
-		if (IsDown())
+		PanelStyle panelStyle = style.panelStyle;
+
+		if (buttonComponent.IsDown())
 		{
-			renderUnit.style.fillColor = Mix(style.panelStyle.fillColor, style.pressedTint);
-			renderUnit.style.borderColor = Mix(style.panelStyle.borderColor, style.pressedTint);
+			panelStyle.fillColor = Mix(panelStyle.fillColor, style.pressedTint);
+			panelStyle.borderColor = Mix(panelStyle.borderColor, style.pressedTint);
 		}
-		else if (IsMouseOver())
+		else if (buttonComponent.IsMouseOver())
 		{
-			renderUnit.style.fillColor = Mix(style.panelStyle.fillColor, style.highlightTint);
-			renderUnit.style.borderColor = Mix(style.panelStyle.borderColor, style.highlightTint);
+			panelStyle.fillColor = Mix(panelStyle.fillColor, style.highlightTint);
+			panelStyle.borderColor = Mix(panelStyle.borderColor, style.highlightTint);
 		}
 		else
 		{
-			renderUnit.style.fillColor = style.panelStyle.fillColor;
-			renderUnit.style.borderColor = style.panelStyle.borderColor;
+			panelStyle.fillColor = panelStyle.fillColor;
+			panelStyle.borderColor = panelStyle.borderColor;
 		}
+
+		panelRenderComponent.SetStyle(panelStyle);
 	}
-	void PanelButton::IsDownChanged(bool byMouse, Vec2f pos)
+	void PanelButton::IsDownChanged()
 	{
 		UpdateColor();
 	}
-	void PanelButton::IsMouseOverChanged(Vec2f pos)
+	void PanelButton::IsMouseOverChanged()
 	{
 		UpdateColor();
 
-		if (IsMouseOver())
+		if (buttonComponent.IsMouseOver())
 			Input::SetCursorType(Input::CursorType::Pointer);
 		else
 			Input::SetCursorType(Input::CursorType::Default);
+	}
+
+	void PanelButton::FinalTransformUpdated(Node& node)
+	{
+		const auto& finalTransform = GetFinalTransform();
+		panelRenderComponent.SetTransform({}, finalTransform.size);
 	}
 	void PanelButton::Pressed()
 	{
 		if (pressedCallback)
 			pressedCallback();
-	}
-	void PanelButton::FinalTransformUpdatedEvent(const Node::FinalTransformUpdatedEvent& event)
-	{
-		NodeFinalTransform transform = GetFinalTransform();
-		renderUnit.pos = transform.position;
-		renderUnit.right = transform.Right() * transform.size.x;
-		renderUnit.up = transform.Up() * transform.size.y;
 	}
 }

@@ -1,126 +1,141 @@
 #pragma once
-#include "EventDispatcher.h"
+#include "BlazeEngine/Core/Container/Array.h"
 #include "BlazeEngine/Core/Debug/Logger.h"
 
 namespace Blaze
 {
-	template<typename T>
-	inline EventDispatcherBase<T>::~EventDispatcherBase()
-	{
-	}
+	
 
-	template<typename T, AllocatorType Allocator>
-	inline EventDispatcher<T, Allocator>::EventDispatcher()
+	template <typename ... Args>
+	struct EventDispatcher<Args...>::InternalState
 	{
-	}
-	template<typename T, AllocatorType Allocator>
-	inline EventDispatcher<T, Allocator>::EventDispatcher(EventDispatcher&& other) noexcept
-		: handlers(std::move(other.handlers))
-	{
-	}
-	template<typename T, AllocatorType Allocator>
-	inline EventDispatcher<T, Allocator>::~EventDispatcher()
-	{
-	}
-	template<typename T, AllocatorType Allocator>
-	inline void EventDispatcher<T, Allocator>::AddHandler(const EventHandlerData<T>& handlerData)
-	{
-		if (handlerData.Empty())
+		struct ListenerData
 		{
-			BLAZE_LOG_ERROR("Trying to add empty handler data");
+			ListenerID id;
+			std::function<void(Args...)> function;
+		};
+
+		Array<ListenerData> listeners;
+		ListenerID nextID;
+		bool isDispatching;
+		bool needsCleanup;
+	};
+
+	template <typename ... Args>
+	auto EventDispatcher<Args...>::Subscribe(std::function<void(const Args&...)> function) -> Subscription
+	{
+		if (!function)
+			return { };
+
+		if (!state)
+			state = std::make_shared<InternalState>();
+
+		ListenerID id = state->nextID++;
+		state->listeners.AddBack(id, std::move(function));
+
+		return Subscription(state, id);
+	}
+	template <typename ... Args>
+	template <typename Class>
+	auto EventDispatcher<Args...>::Subscribe(Class* object, MemberFunction<void, Class, const Args&...> function) -> Subscription
+	{
+		if (object == nullptr || function == nullptr)
+			return { };
+
+		return Subscribe([object, function](const Args& ... args)
+			{
+				(object->*function)(args...);
+			});
+	}
+	template <typename ... Args>
+	void EventDispatcher<Args...>::Call(const Args&... arguments) const noexcept
+	{
+		if (!state)
 			return;
-		}
 
-		handlers.AddBack(handlerData);
-	}
-	template<typename T, AllocatorType Allocator>
-	inline void EventDispatcher<T, Allocator>::RemoveHandler(const EventHandlerData<T>& handlerData)
-	{
-		for (uintMem i = 0; i < handlers.Count(); ++i)
-			if (handlers[i] == handlerData)
-			{
-				handlers.EraseAt(i);
-				return;
-			}
-	}
-	template<typename T, AllocatorType Allocator>
-	inline void EventDispatcher<T, Allocator>::SwapHandlers(const EventHandlerData<T>& oldHandlerData, const EventHandlerData<T>& newHandlerData)
-	{
-		for (uintMem i = 0; i < handlers.Count(); ++i)
-			if (handlers[i] == oldHandlerData)
-			{
-				handlers[i] = newHandlerData;
-				return;
-			}
-	}
-	template<typename T, AllocatorType Allocator>
-	inline bool EventDispatcher<T, Allocator>::HasHandler(const EventHandlerData<T>& handlerData)
-	{
-		for (auto& handler : handlers)
-			if (handler == handlerData)
-				return true;
+		state->isDispatching = true;
 
-		return false;
-	}
-	template<typename T, AllocatorType Allocator>
-	inline void EventDispatcher<T, Allocator>::RemoveAllHandlers()
-	{
-		handlers.Clear();
-	}
-	template<typename T, AllocatorType Allocator>
-	template<auto MemberFunctionPointer> requires SameAs<MemberFunctionPointerTypeArgumentTypes<decltype(MemberFunctionPointer)>, TypeGroup<const T&>>
-	inline void EventDispatcher<T, Allocator>::AddHandler(MemberFunctionPointerTypeClassType<decltype(MemberFunctionPointer)>& handlerObject)
-	{
-		EventHandlerData<T> data;
-		data.Set<MemberFunctionPointer>(handlerObject);
-		AddHandler(data);
-	}
-	template<typename T, AllocatorType Allocator>
-	template<auto MemberFunctionPointer> requires SameAs<MemberFunctionPointerTypeArgumentTypes<decltype(MemberFunctionPointer)>, TypeGroup<const T&>>
-	inline void EventDispatcher<T, Allocator>::RemoveHandler(MemberFunctionPointerTypeClassType<decltype(MemberFunctionPointer)>& handlerObject)
-	{
-		EventHandlerData<T> data;
-		data.Set<MemberFunctionPointer>(handlerObject);
-		RemoveHandler(data);
-	}
-	template<typename T, AllocatorType Allocator>
-	template<auto MemberFunctionPointer> requires SameAs<MemberFunctionPointerTypeArgumentTypes<decltype(MemberFunctionPointer)>, TypeGroup<const T&>>
-	inline void EventDispatcher<T, Allocator>::SwapHandlers(MemberFunctionPointerTypeClassType<decltype(MemberFunctionPointer)>& oldHandlerObject, MemberFunctionPointerTypeClassType<decltype(MemberFunctionPointer)>& newHandlerObject)
-	{
-		EventHandlerData<T> oldData, newData;
-		oldData.Set<MemberFunctionPointer>(oldHandlerObject);
-		newData.Set<MemberFunctionPointer>(newHandlerObject);
-		SwapHandlers(oldData, newData);
-	}
-	template<typename T, AllocatorType Allocator>
-	inline void EventDispatcher<T, Allocator>::Call(const T& event) const
-	{
-		for (auto& handler : handlers)
+		for (const auto& [id, function] : state->listeners)
+			if (id != INVALID_ID)
+			{
+				try
+				{
+					function(arguments...);
+				}
+				catch (const std::exception& exception)
+				{
+					const char* message = exception.what();
+					const char* end = message;
+					while (*end != '\0') ++end;
+
+					BLAZE_LOG_ERROR("Exception thrown inside EventDispatcher::Call: ", StringView(message, end));
+				}
+				catch (...)
+				{
+					BLAZE_LOG_ERROR("Unknown exception thrown inside EventDispatcher::Call");
+				}
+			}
+
+		state->isDispatching = false;
+
+		if (state->needsCleanup)
 		{
-			try
-			{
-				handler.Invoke(event);
-			}
-			catch (const std::exception& ex)
-			{
-				BLAZE_LOG_ERROR("An exception was thrown while handling an event: \"{}\"", ex.what());
-			}
-			catch (...)
-			{
-				BLAZE_LOG_ERROR("An unknown exception was thrown while handling an event.");
-			}
+			using ListenerData = typename InternalState::ListenerData;
+			state->listeners.EraseIf([](const ListenerData& data) { return data.id == INVALID_ID; });
+
+			state->needsCleanup = false;
 		}
 	}
-	template<typename T, AllocatorType Allocator>
-	inline ArrayView<EventHandlerData<T>> EventDispatcher<T, Allocator>::GetEventHandlerData() const
-	{
-		return handlers;
-	}
-	template<typename T, AllocatorType Allocator>
-	inline EventDispatcher<T, Allocator>& EventDispatcher<T, Allocator>::operator=(EventDispatcher&& other) noexcept
-	{
-		handlers = std::move(other.handlers);
 
+	template <typename ... Args>
+	EventDispatcher<Args...>::Subscription::Subscription(Subscription&& other) noexcept
+		: state(std::move(other.state)), id(std::exchange(other.id, INVALID_ID))
+	{
+	}
+
+	template <typename ... Args>
+	EventDispatcher<Args...>::Subscription::~Subscription()
+	{
+		Unsubscribe();
+	}
+
+	template <typename ... Args>
+	void EventDispatcher<Args...>::Subscription::Unsubscribe()
+	{
+		if (id == INVALID_ID)
+			return;
+
+		if (std::shared_ptr<InternalState> st = state.lock())
+		{
+			using ListenerData = typename InternalState::ListenerData;
+
+			if (auto it = st->listeners.FindIterator(&ListenerData::id, id))
+			{
+				it->id = INVALID_ID;
+				st->needsCleanup = true;
+			}
+			else
+			{
+				BLAZE_LOG_ERROR("Couldn't find listener in event dispatcher when unsubscribing from it");
+			}
+		}
+
+		id = INVALID_ID;
+	}
+
+	template <typename ... Args>
+	auto EventDispatcher<Args...>::Subscription::operator=(Subscription&& other) noexcept -> Subscription&
+	{
+		Unsubscribe();
+		id = std::exchange(other.id, INVALID_ID);
+		state = std::move(other.state);
 		return *this;
+	}
+
+	template <typename ... Args>
+	EventDispatcher<Args...>::Subscription::Subscription(std::weak_ptr<InternalState> state, ListenerID id)
+		: state(state), id(id)
+	{
+		
 	}
 }

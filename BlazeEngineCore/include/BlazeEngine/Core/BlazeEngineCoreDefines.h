@@ -92,21 +92,46 @@ namespace Blaze
 		return reinterpret_cast<char*>(static_cast<Base*>(reinterpret_cast<Derived*>(0xf0000000Ui64))) - reinterpret_cast<char*>(reinterpret_cast<Derived*>(0xf0000000Ui64));
 	}
 
-	template<typename Char>
-	class GenericStringView;
-	
+	/*
+		This function returns a 64-bit integer representing a hash of the given type. It is CV-ref sensitive. 
+		The code using this function must be built by the same compiler toolchain for the returned hashes to 
+		be consistent. It is not guaranteed that the hashes differ but the chances that two same hashes are 
+		returned is small. 
+
+		For MSVC if this function is run for a type declared with "struct", it will return a different result if
+		it was run for the same named type declared with "class" in a different header file.
+	*/
+	template <typename T>
+	constexpr uint64 GetTypeID()
+	{
+#if defined(BLAZE_COMPILER_MSVC)
+		const char* c = __FUNCSIG__;
+#else
+		const char* c = __PRETTY_FUNCTION__;
+#endif
+
+		uint64 hash = 14695981039346656037ULL;
+		while (*c != '\0')
+		{
+			hash ^= static_cast<uint64>(*c);
+			hash *= 1099511628211ULL;
+			++c;
+		}
+		return hash;
+	}
+
 	namespace Debug::Logger
 	{
-		BLAZE_API void LogDebug(GenericStringView<char8_t>&& source, GenericStringView<char8_t>&& message, bool styledText = true);
-		BLAZE_API void LogInfo(GenericStringView<char8_t>&& source, GenericStringView<char8_t>&& message, bool styledText = true);
-		BLAZE_API void LogWarning(GenericStringView<char8_t>&& source, GenericStringView<char8_t>&& message, bool styledText = true);
-		BLAZE_API void LogError(GenericStringView<char8_t>&& source, GenericStringView<char8_t>&& message, bool styledText = true);
-		BLAZE_API void LogFatal(GenericStringView<char8_t>&& source, GenericStringView<char8_t>&& message, bool styledText = true);
+		BLAZE_API void LogDebug(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText = true);
+		BLAZE_API void LogInfo(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText = true);
+		BLAZE_API void LogWarning(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText = true);
+		BLAZE_API void LogError(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText = true);
+		BLAZE_API void LogFatal(const char* source, uintMem sourceLength, const char* message, uintMem messageLength, bool styledText = true);
 	}
 }
 
-#define BLAZE_LOG_DEBUG_BASIC(message) ::Blaze::Debug::Logger::LogDebug("Blaze Engine Core", message, true)
-#define BLAZE_LOG_INFO_BASIC(message) ::Blaze::Debug::Logger::LogInfo("Blaze Engine Core", message, true)
-#define BLAZE_LOG_WARNING_BASIC(message) ::Blaze::Debug::Logger::LogWarning("Blaze Engine Core", message, true)
-#define BLAZE_LOG_ERROR_BASIC(message) ::Blaze::Debug::Logger::LogError("Blaze Engine Core", message, true)
-#define BLAZE_LOG_FATAL_BASIC(message) ::Blaze::Debug::Logger::LogFatal("Blaze Engine Core", message, true)
+#define BLAZE_LOG_DEBUG_BASIC(message) ::Blaze::Debug::Logger::LogDebug("Blaze Engine", 12, message, sizeof(message), true)
+#define BLAZE_LOG_INFO_BASIC(message) ::Blaze::Debug::Logger::LogInfo("Blaze Engine", 12, message, sizeof(message), true)
+#define BLAZE_LOG_WARNING_BASIC(message) ::Blaze::Debug::Logger::LogWarning("Blaze Engine", 12, message, sizeof(message), true)
+#define BLAZE_LOG_ERROR_BASIC(message) ::Blaze::Debug::Logger::LogError("Blaze Engine", 12, message, sizeof(message), true)
+#define BLAZE_LOG_FATAL_BASIC(message) ::Blaze::Debug::Logger::LogFatal("Blaze Engine", 12, message, sizeof(message), true)

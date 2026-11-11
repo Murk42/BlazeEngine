@@ -7,7 +7,7 @@ namespace Blaze::Graphics::OpenGL
 {
 	class GraphicsBuffer;
 
-	using VertexAttributeType = Variant<IntegerVertexAttributeType, DoubleVertexAttributeType, FloatVertexAttributeType, IntegerVertexAttributeType, PackedVertexAttributeType, BGRAVertexAttributeType>;
+	using VertexAttributeType = Variant<IntegerVertexAttributeType, DoubleVertexAttributeType, FloatVertexAttributeType, NormalizedVertexAttributeType, PackedVertexAttributeType, BGRAVertexAttributeType>;
 
 	struct VertexAttributeDescriptor
 	{
@@ -22,7 +22,7 @@ namespace Blaze::Graphics::OpenGL
 		uintMem elementSize = 0;
 
 		template<typename T, typename C>
-		constexpr VertexAttributeDescriptor(uint attributeIndex, T C::* ptr, uint divisor = 0, uint bindingIndex = 0);
+		constexpr VertexAttributeDescriptor(uint attributeIndex, T C::* ptr, uint divisor = 0, uint bindingIndex = 0, VertexAttributeType type = { });
 	};
 
 	class BLAZE_API VertexArray
@@ -68,10 +68,9 @@ namespace Blaze::Graphics::OpenGL
 	};
 
 	template<typename T, typename C>
-	constexpr VertexAttributeDescriptor::VertexAttributeDescriptor(uint attributeIndex, T C::* ptr, uint divisor, uint bindingIndex)
-		: attributeIndex(attributeIndex), count(1), offset(reinterpret_cast<uintMem>(&(reinterpret_cast<const C volatile*>(nullptr)->*ptr))), type(), divisor(divisor), bindingIndex(bindingIndex)
+	constexpr VertexAttributeDescriptor::VertexAttributeDescriptor(uint attributeIndex, T C::* ptr, uint divisor, uint bindingIndex, VertexAttributeType type)
+		: attributeIndex(attributeIndex), count(1), offset(reinterpret_cast<uintMem>(&(reinterpret_cast<const C volatile*>(nullptr)->*ptr))), type(type), divisor(divisor), bindingIndex(bindingIndex)
 	{
-		
 		auto GetType = []<typename T2>() -> VertexAttributeType
 		{
 			static_assert(OneOf < T2, uint8, int8, uint16, int16, uint32, int32, float, double>, "Invalid vertex attribute type");
@@ -90,12 +89,16 @@ namespace Blaze::Graphics::OpenGL
 			if constexpr (VectorType<T2>)
 			{
 				count = T2::Size;
-				type = GetType.operator() < typename T2::template Type > ();
+
+				if (!this->type.HasValue())
+					this->type = GetType.operator() < typename T2::template Type > ();
 			}
 			else
 			{
 				count = 1;
-				type = GetType.operator() < T2 > ();
+
+				if (!this->type.HasValue())
+					this->type = GetType.operator() < T2 > ();
 			}
 
 			elementSize = sizeof(T2);

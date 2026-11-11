@@ -1,12 +1,10 @@
 #pragma once
-#include "BlazeEngine/Core/Event/EventMemberFunctionTie.h"
-#include "BlazeEngine/UI/Common/ButtonBase.h"
-#include "BlazeEngine/UI/Input/InputNode.h"
-#include "BlazeEngine/UI/Graphics/RenderUnits/PanelRenderUnit.h"
-#include "BlazeEngine/UI/Graphics/RenderableNode.h"
+#include "BlazeEngine/UI/Input/InputComponent.h"
+#include "BlazeEngine/UI/Components/ButtonComponent.h"
+#include "BlazeEngine/UI/Components/PanelRenderComponent.h"
 #include <functional>
 
-namespace Blaze::UI::Nodes
+namespace Blaze::UI
 {
 	struct PanelButtonStyle
 	{
@@ -14,32 +12,44 @@ namespace Blaze::UI::Nodes
 		ColorRGBAf highlightTint = ColorRGBAf(0.2f, 0.2f, 0.2f, 0.4f);
 		ColorRGBAf pressedTint = ColorRGBAf(0.1f, 0.1f, 0.1f, 0.5f);
 	};
-	class BLAZE_API PanelButton : public ButtonBase, public RenderableNode
+}
+
+namespace Blaze::UI::Nodes
+{
+	class BLAZE_API PanelButton : public Node
 	{
 	public:
-		PanelButton();
-		PanelButton(Node& parent, const NodeTransform& transform, const PanelButtonStyle& style = { });
-		~PanelButton();
+		PanelButton(Node& parent);
+		PanelButton(Node& parent, const NodeTransform& transform, const StyleID& style = { });
+		~PanelButton() override = default;
 
 		void SetPressedCallback(const std::function<void()>& callback);
 
-		void SetStyle(const PanelButtonStyle& style);
+		void SetStyleID(StyleID newStyleID);
+		void SetStyle(const PanelButtonStyle& newStyle);
+		StyleID GetStyleID() const;
 		PanelButtonStyle GetStyle() const;
-		
-		RenderUnitBase* GetRenderUnit(uintMem index) override;
+
+		void UpdateStyles(StyleManager& styleManager) override;
 	private:
-		PanelRenderUnit renderUnit;
+		InputComponent inputComponent{ *this };
+		ButtonComponent buttonComponent{ inputComponent };
+		PanelRenderComponent panelRenderComponent{ *this };
+		StyleID styleID;
 		PanelButtonStyle style;
 
 		std::function<void()> pressedCallback;
 
+		void FinalTransformUpdated(Node&);
+		SIGNAL_SUBSCRIPTION(PanelButton, FinalTransformUpdated, Node::FinalTransformUpdated);
+
+		void Pressed();
+		SIGNAL_SUBSCRIPTION(PanelButton, Pressed, buttonComponent.Pressed);
+		void IsDownChanged();
+		SIGNAL_SUBSCRIPTION(PanelButton, IsDownChanged, buttonComponent.IsDownChanged);
+		void IsMouseOverChanged();
+		SIGNAL_SUBSCRIPTION(PanelButton, IsMouseOverChanged, buttonComponent.IsMouseOverChanged);
+
 		void UpdateColor();
-
-		void Pressed() override;
-		void IsDownChanged(bool byMouse, Vec2f pos) override;
-		void IsMouseOverChanged(Vec2f pos) override;
-
-		void FinalTransformUpdatedEvent(const Node::FinalTransformUpdatedEvent& event);
-		EVENT_MEMBER_FUNCTION(PanelButton, FinalTransformUpdatedEvent, finalTransformUpdatedEventDispatcher);		
 	};
 }

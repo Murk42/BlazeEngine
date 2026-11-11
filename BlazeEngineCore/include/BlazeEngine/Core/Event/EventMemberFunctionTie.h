@@ -9,22 +9,18 @@ namespace Blaze
 	{
 	public:
 		using Arguments = MemberFunctionPointerTypeArgumentTypes<decltype(MemberFunction)>;
-		using EventType = RemoveCVRef<typename Arguments::template TypeAtIndex<0>>;
+		using EventDispatcher = typename Arguments::template Apply<Blaze::EventDispatcher>;
 		using ClassType = MemberFunctionPointerTypeClassType<decltype(MemberFunction)>;
 
-		EventMemberFunctionTie(EventDispatcher<EventType>& dispatcher, ClassType& object)
-			: dispatcher(dispatcher), object(object)
-		{
-			dispatcher.AddHandler<MemberFunction>(object);
-		}
-		~EventMemberFunctionTie()
-		{
-			dispatcher.RemoveHandler<MemberFunction>(object);
-		}
-	private:
-		EventDispatcher<EventType>& dispatcher;
-		ClassType& object;
-	};
+		EventMemberFunctionTie() = default;
+		EventMemberFunctionTie(EventDispatcher& dispatcher, ClassType& object) : subscription(dispatcher.Subscribe(&object, MemberFunction)) { }
+		EventMemberFunctionTie(const EventMemberFunctionTie&) = delete;
+		EventMemberFunctionTie(EventMemberFunctionTie&&) = default;
+		~EventMemberFunctionTie() = default;
 
-#define EVENT_MEMBER_FUNCTION(className, name, dispatcher) EventMemberFunctionTie<&className::name> name##Handler{ dispatcher, *this };
+		EventMemberFunctionTie& operator=(const EventMemberFunctionTie&) = delete;
+		EventMemberFunctionTie& operator=(EventMemberFunctionTie&&) = default;
+	private:
+		typename EventDispatcher::Subscription subscription;
+	};
 }

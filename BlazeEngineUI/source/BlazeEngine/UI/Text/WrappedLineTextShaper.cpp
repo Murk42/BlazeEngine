@@ -40,7 +40,9 @@ namespace Blaze::UI::Text
 	static const ShapedGlyph* cluster_floor(const ShapedGlyph* glyph, const ArrayView<ShapedGlyph>& glyphs)
 	{
 		if (glyph >= glyphs.End())
-			throw std::invalid_argument("Invalid glyph iterator");
+		{
+			BLAZE_LOG_FATAL("Invalid glyph iterator");
+		}
 
 		while (glyph != glyphs.Begin() && glyph->textBegin == (glyph - 1)->textBegin)
 			--glyph;
@@ -50,7 +52,9 @@ namespace Blaze::UI::Text
 	static float width_between_glyphs(const ShapedGlyph* begin, const ShapedGlyph* end)
 	{
 		if (begin > end)
-			throw std::invalid_argument("Invalid glyph iterator");
+		{
+			BLAZE_LOG_FATAL("Invalid glyph iterator");
+		}
 
 		float sumWidth = 0;
 		while (begin != end)
@@ -152,7 +156,7 @@ namespace Blaze::UI::Text
 			glyph = previous_cluster(glyph, glyphs);
 		}
 	}
-	const ShapedGlyph* WrappedLineTextShaper::FindClusterContainingCharacter(const ArrayView<ShapedGlyph>& glyphs, u8StringViewIterator character)
+	const ShapedGlyph* WrappedLineTextShaper::FindClusterContainingCharacter(const ArrayView<ShapedGlyph>& glyphs, u8StringViewIterator character) const
 	{
 		auto it = std::lower_bound(glyphs.Begin(), glyphs.End(), character - GetTextContext().FirstIterator(), [](const ShapedGlyph& glyph, uintMem index) { return glyph.textBegin < index; });
 
@@ -175,7 +179,7 @@ namespace Blaze::UI::Text
 		return result;
 	}	
 
-	u8StringViewIterator WrappedLineTextShaper::FindEndRoundedToTextUnit(u8StringView text, uint32 level)
+	u8StringViewIterator WrappedLineTextShaper::FindEndRoundedToTextUnit(u8StringView text, uint32 level) const
 	{
 		u8StringViewIterator it = text.BehindIterator();
 
@@ -198,7 +202,7 @@ namespace Blaze::UI::Text
 
 		return text.FirstIterator();
 	}
-	u8StringViewIterator WrappedLineTextShaper::FindEndRoundedToTextUnit(u8StringView text)
+	u8StringViewIterator WrappedLineTextShaper::FindEndRoundedToTextUnit(u8StringView text) const
 	{
 		u8StringViewIterator end = text.BehindIterator();
 
@@ -216,7 +220,7 @@ namespace Blaze::UI::Text
 		return end;
 	}
 
-	WrappedLineTextShaper::FirstGlyphToExceedWidthData WrappedLineTextShaper::FirstGlyphToExceedWidth(const ArrayView<ShapedGlyph>& lineGlyphs, float maxWidth)
+	WrappedLineTextShaper::FirstGlyphToExceedWidthData WrappedLineTextShaper::FirstGlyphToExceedWidth(const ArrayView<ShapedGlyph>& lineGlyphs, float maxWidth) const
 	{
 		if (lineGlyphs.Empty())
 			return { lineGlyphs.Begin(), 0 };
@@ -235,7 +239,7 @@ namespace Blaze::UI::Text
 
 		return { lineGlyphs.End(), width };
 	}
-	u8StringViewIterator WrappedLineTextShaper::FirstCharacterToPassMinimumSeparationLevel(u8StringView text)
+	u8StringViewIterator WrappedLineTextShaper::FirstCharacterToPassMinimumSeparationLevel(u8StringView text) const
 	{
 		for (auto it = u8StringCharIterator::FirstIterator(text); it < u8StringCharIterator::BehindIterator(text); ++it)
 		{
@@ -247,7 +251,7 @@ namespace Blaze::UI::Text
 		return text.BehindIterator();
 	}
 
-	WrappedLineTextShaper::ShapedTailResult WrappedLineTextShaper::ShapeLineTail(const ArrayView<ShapedGlyph>& glyphs, u8StringView text, float maxWidth, bool mustBeConcatableAtBeginning)
+	WrappedLineTextShaper::ShapedTailResult WrappedLineTextShaper::ShapeLineTail(const ArrayView<ShapedGlyph>& glyphs, u8StringView text, float maxWidth, bool mustBeConcatableAtBeginning) const
 	{
 		auto [tailEndGlyph, widthUpToTailEnd] = FirstGlyphToExceedWidth(glyphs, maxWidth);
 
@@ -298,7 +302,7 @@ namespace Blaze::UI::Text
 		};
 	}
 
-	WrappedLineTextShaper::ShapedHeadResult WrappedLineTextShaper::ShapeLineHead(const ArrayView<ShapedGlyph>& glyphs, u8StringView text)
+	WrappedLineTextShaper::ShapedHeadResult WrappedLineTextShaper::ShapeLineHead(const ArrayView<ShapedGlyph>& glyphs, u8StringView text) const
 	{
 		//If the first cluster is safe to break we dont need to shape the line head and can return an empty result
 		if (glyphs.Empty() || text.Empty() || glyphs.First().textBegin == 0 && !is_cluster_unsafe_to_break(glyphs.Begin(), glyphs))
@@ -345,7 +349,7 @@ namespace Blaze::UI::Text
 		};
 	}
 
-	bool WrappedLineTextShaper::TryReuseGlyphs(WrappedLineResult& result, const ArrayView<ShapedGlyph>& glyphs, u8StringView text)
+	bool WrappedLineTextShaper::TryReuseGlyphs(WrappedLineResult& result, const ArrayView<ShapedGlyph>& glyphs, u8StringView text) const
 	{
 		ShapedHeadResult lineHeadResult = ShapeLineHead(glyphs, text);
 
@@ -376,7 +380,7 @@ namespace Blaze::UI::Text
 	}
 
 	/**/
-	WrappedLineTextShaper::WrappedLineResult WrappedLineTextShaper::WrapLineRaw(const ArrayView<ShapedGlyph>& glyphs, u8StringView text)
+	WrappedLineTextShaper::WrappedLineResult WrappedLineTextShaper::WrapLineRaw(const ArrayView<ShapedGlyph>& glyphs, u8StringView text) const
 	{
 		WrappedLineResult result;
 		if (!TryReuseGlyphs(result, glyphs, text))
@@ -401,7 +405,7 @@ namespace Blaze::UI::Text
 	/*
 		Wraps the line with the desired width.
 	*/
-	void WrappedLineTextShaper::HandleEmptyLine(WrappedLineResult& wrappedLineResult, u8StringView text, const ArrayView<ShapedGlyph>& glyphs)
+	void WrappedLineTextShaper::HandleEmptyLine(WrappedLineResult& wrappedLineResult, u8StringView text, const ArrayView<ShapedGlyph>& glyphs) const
 	{
 		if (text.FirstIterator() == wrappedLineResult.lineEnd)
 		{
@@ -415,7 +419,7 @@ namespace Blaze::UI::Text
 			wrappedLineResult.clusterContainingLineEnd = FindClusterContainingCharacter(glyphs, roundedEnd);
 		}
 	}
-	void WrappedLineTextShaper::IncludeCharactersAtEnd(WrappedLineResult& result, u8StringView text, const ArrayView<ShapedGlyph>& glyphs)
+	void WrappedLineTextShaper::IncludeCharactersAtEnd(WrappedLineResult& result, u8StringView text, const ArrayView<ShapedGlyph>& glyphs) const
 	{
 		//Find all characters at the end of the line that can be ignored (for example white spaces)
 		u8StringCharIterator ignorableCharactersBegin = { result.lineEnd, text };
@@ -460,7 +464,7 @@ namespace Blaze::UI::Text
 	/*
 		Wraps the line with the desired width. If the line is empty some characters are added. Includes empty characters at end
 	*/
-	WrappedLineTextShaper::WrappedLineResult WrappedLineTextShaper::WrapLine(const ArrayView<ShapedGlyph>& glyphs, u8StringView text)
+	WrappedLineTextShaper::WrappedLineResult WrappedLineTextShaper::WrapLine(const ArrayView<ShapedGlyph>& glyphs, u8StringView text) const
 	{
 		WrappedLineResult result = WrapLineRaw(glyphs, text);
 
@@ -471,7 +475,7 @@ namespace Blaze::UI::Text
 		return result;
 	}
 
-	void WrappedLineTextShaper::DivideLineIntoWrappedLines(Array<ShapedString>& wrappedLines, u8StringView text)
+	void WrappedLineTextShaper::DivideLineIntoWrappedLines(Array<ShapedString>& wrappedLines, u8StringView text) const
 	{
 		ShapedString shapedLine = ShapeSingleLine(text);
 
@@ -492,10 +496,10 @@ namespace Blaze::UI::Text
 		}
 	}
 
-	u8StringView WrappedLineTextShaper::NextLine(u8StringViewIterator it, const u8StringView& text)
+	u8StringView WrappedLineTextShaper::NextLine(u8StringViewIterator it, const u8StringView& text) const
 	{
 		if (it < text.FirstIterator() || it > text.BehindIterator())
-			throw std::out_of_range("iterator out of range");
+			BLAZE_LOG_FATAL("iterator out of range");
 
 		auto begin = it;
 
@@ -507,19 +511,19 @@ namespace Blaze::UI::Text
 
 		return { begin, it };
 	}
-	u8StringView WrappedLineTextShaper::FirstLine(const u8StringView& text)
+	u8StringView WrappedLineTextShaper::FirstLine(const u8StringView& text) const
 	{
 		return NextLine(text.FirstIterator(), text);
 	}
 
-	WrappedLineTextShaper::WrappedLineTextShaper(u8StringView textContext, const Nodes::TextStyle& textStyle, const TextSeparationDataBase& textSeparationData, float maxWidth)
+	WrappedLineTextShaper::WrappedLineTextShaper(u8StringView textContext, const TextStyle& textStyle, const TextSeparationDataBase& textSeparationData, float maxWidth)
 		: SingleLineTextShaper(textContext, textStyle), textSeparationData(textSeparationData), maxWidth(maxWidth)
 	{
 	}
 	WrappedLineTextShaper::~WrappedLineTextShaper()
 	{
 	}
-	Array<ShapedString> WrappedLineTextShaper::Shape(u8StringView text)
+	Array<ShapedString> WrappedLineTextShaper::Shape(u8StringView text) const
 	{
 		if (text.Empty())
 			return {};
@@ -533,7 +537,7 @@ namespace Blaze::UI::Text
 
 		return wrappedLines;
 	}
-	bool WrappedLineTextShaper::ShouldIncludeAtEnd(UnicodeChar character)
+	bool WrappedLineTextShaper::ShouldIncludeAtEnd(UnicodeChar character) const
 	{
 		switch (character.Value())
 		{

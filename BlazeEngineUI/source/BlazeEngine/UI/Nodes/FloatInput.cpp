@@ -3,44 +3,26 @@
 
 namespace Blaze::UI::Nodes
 {
-	FloatInput::FloatInput()
-		: TextInputBase(), value(0.0f)
+	FloatInput::FloatInput(Node& parent, const NodeTransform& transform, float value, StyleID textStyleID, u8String emptyText, StyleID emptyTextStyleID)
+		: TextInputBase(parent, transform, String::Parse(value), textStyleID, std::move(emptyText), emptyTextStyleID), enteredValue(value)
 	{
 	}
-	FloatInput::FloatInput(Node& parent, const UI::NodeTransform& transform)
-		: TextInputBase(parent, transform), value(0.0f)
+	FloatInput::~FloatInput() = default;
+	void FloatInput::OnTextEntered(u8String& text)
 	{
-		SetInputedText(u8String::Parse(value, FloatStringParseFormat::Fixed));
-	}
-	FloatInput::FloatInput(Node& parent, const UI::NodeTransform& transform, const TextStyle& textStyle, float value)
-		: TextInputBase(parent, transform, textStyle), value(value)
-	{
-		SetInputedText(u8String::Parse(value, FloatStringParseFormat::Fixed));
-	}
-	void FloatInput::SetValueEnteredCallback(std::function<void(float)> callback)
-	{
-		this->callback = std::move(callback);
-	}
-	void FloatInput::TextEntered()
-	{
-		u8String inputedText = GetInputedText();
-		u8StringView remainingString;
-
-		float newValue = 0.0f;
-		if (!inputedText.ConvertToDecimal(newValue, FloatStringConvertFormat::General, &remainingString) || !remainingString.Empty())
+		float newEnteredValue;
+		if (text.ConvertToDecimal(newEnteredValue))
 		{
-			SetInputedText(u8String::Parse(value, FloatStringParseFormat::Fixed));
-			return;
+			if (enteredValue != newEnteredValue)
+			{
+				enteredValue = newEnteredValue;
+				(void)ValueEntered(enteredValue);
+			}
 		}
-		 
-		if (newValue == value)
-			return;
-
-		value = newValue;
-
-		SetInputedText(u8String::Parse(value, FloatStringParseFormat::Fixed));
-
-		if (callback)
-			callback(value);
+		text = u8String::Parse(enteredValue);
+	}
+	void FloatInput::OnTextDiscarded(u8String& text)
+	{
+		SetRenderedText(u8String::Parse(enteredValue));
 	}
 }

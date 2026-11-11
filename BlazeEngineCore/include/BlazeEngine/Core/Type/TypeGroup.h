@@ -10,6 +10,9 @@ namespace Blaze
 		using First = InvalidType;
 		static constexpr uintMem Size = 0;
 
+		template<template<typename...> class C>
+		using Apply = C<>;
+
 		static constexpr bool AllTypesDifferent = true;
 		template<template<typename> class C>
 		static constexpr bool AppliesToAll = true;
@@ -117,6 +120,9 @@ namespace Blaze
 		using Add = TypeGroup<T1, T..., O...>;
 		template<typename T>
 		using Join = _Join<T>::type;
+		template<template<typename...> class C>
+		using Apply = C<T1, T...>;
+
 		template<typename S>
 		static constexpr uintMem IndexOfType = _IndexOfType<0, S, T1, T...>::index;
 		template<typename S>

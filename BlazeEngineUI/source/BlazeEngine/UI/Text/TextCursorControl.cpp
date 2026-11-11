@@ -35,12 +35,15 @@ namespace Blaze::UI::Text
 		}
 
 		if (changed)
-			stateChangedEventDispatcher.Call({ *this });
+			StateChanged();
 	}
 	void TextCursorControl::ClearSelection()
 	{
+		if (focusBegin == focusEnd && focusEnd == cursorPos)
+			return;
+
 		focusBegin = focusEnd = cursorPos;
-		stateChangedEventDispatcher.Call({ *this });
+		StateChanged();
 	}
 	void TextCursorControl::SetFocus(uintMem begin, uintMem end)
 	{
@@ -56,7 +59,7 @@ namespace Blaze::UI::Text
 		focusBegin = begin;
 		focusEnd = end;
 
-		stateChangedEventDispatcher.Call({ *this });
+		StateChanged();
 	}
 	void TextCursorControl::MoveCursorTo(uintMem pos, bool extendSelection)
 	{
@@ -70,7 +73,7 @@ namespace Blaze::UI::Text
 		if (!extendSelection)
 			focusBegin = focusEnd = cursorPos;
 
-		stateChangedEventDispatcher.Call({ *this });
+		StateChanged();
 	}
 	uintMem TextCursorControl::GetCursorPos() const
 	{

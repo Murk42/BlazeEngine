@@ -1,7 +1,7 @@
 #pragma once
 #include "BlazeEngine/Core/Container/DualList.h"
 #include "BlazeEngine/Runtime/App/AppRuntimeThreadCreationData.h"
-#include "BlazeEngine/Core/Threading/Thread.h"
+#include "BlazeEngine/Core/Concurrency/Thread.h"
 
 namespace Blaze
 {
@@ -19,7 +19,7 @@ namespace Blaze
 		Array<AppRuntimeThreadCreationData> scheduledRuntimeThreadsForCreation;
 		std::atomic_uint32_t threadExitedCount;
 
-		std::recursive_mutex mutex;
+		Mutex mutex;
 
 		void ProcessScheduledRuntimeThreadsForCreation();
 	};

@@ -174,7 +174,7 @@
     <CustomBuildStep>
       <Command>call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP src="$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp" dst="$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp"
 call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders_template.cpp" "dst=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp"</Command>
-      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.frag;%(Inputs)</Inputs>
+      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.frag;%(Inputs)</Inputs>
       <TreatOutputAsContent>
       </TreatOutputAsContent>
       <Outputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp;%(Outputs)</Outputs>
@@ -197,7 +197,7 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     <CustomBuildStep>
       <Command>call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP src="$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp" dst="$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp"
 call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders_template.cpp" "dst=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp"</Command>
-      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.frag;%(Inputs)</Inputs>
+      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.frag;%(Inputs)</Inputs>
       <TreatOutputAsContent>
       </TreatOutputAsContent>
       <Outputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp;%(Outputs)</Outputs>
@@ -220,7 +220,7 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     <CustomBuildStep>
       <Command>call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP src="$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp" dst="$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp"
 call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders_template.cpp" "dst=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp"</Command>
-      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\Graphics\Shaders\Shaders_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.frag;%(Inputs)</Inputs>
+      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.frag;%(Inputs)</Inputs>
       <TreatOutputAsContent>
       </TreatOutputAsContent>
       <Outputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp;%(Outputs)</Outputs>
@@ -243,7 +243,7 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     <CustomBuildStep>
       <Command>call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP src="$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp" dst="$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp"
 call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders_template.cpp" "dst=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp"</Command>
-      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.frag;%(Inputs)</Inputs>
+      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.frag;%(Inputs)</Inputs>
       <TreatOutputAsContent>
       </TreatOutputAsContent>
       <Outputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp;%(Outputs)</Outputs>
@@ -266,7 +266,7 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     <CustomBuildStep>
       <Command>call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP src="$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp" dst="$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp"
 call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders_template.cpp" "dst=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp"</Command>
-      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.frag;%(Inputs)</Inputs>
+      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.frag;%(Inputs)</Inputs>
       <TreatOutputAsContent>
       </TreatOutputAsContent>
       <Outputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp;%(Outputs)</Outputs>
@@ -289,7 +289,7 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     <CustomBuildStep>
       <Command>call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP src="$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp" dst="$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp"
 call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders_template.cpp" "dst=$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp"</Command>
-      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\Graphics\Shaders\Shaders_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.frag;%(Inputs)</Inputs>
+      <Inputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola_template.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.vert;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.frag;%(Inputs)</Inputs>
       <TreatOutputAsContent>
       </TreatOutputAsContent>
       <Outputs>$(ProjectDir)source\BlazeEngine\UI\Files\Consola.cpp;$(ProjectDir)source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp;%(Outputs)</Outputs>
@@ -297,12 +297,27 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\BlazeEngine\BlazeEngineUI.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Common\ButtonBase.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Common\System.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Common\TextInputBase.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Debug\UIDebuggableLayer.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Core\Engine.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Core\StyleID.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Core\StyleManager.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\BufferedRenderComponent.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\EngineGraphicsSystem.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\ImageView.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\AntialiasedTextRenderer.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\OpenGL\AntialiasedTextRenderer_OpenGL.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\TextRendererBase.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Nodes\LabeledButton.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Nodes\TextInputBase.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Components\ButtonComponent.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Components\TextInputComponent.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Core\Component.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Core\Signal.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Core\SignalImpl.h" />
     <ClInclude Include="include\BlazeEngine\UI\Debug\UIDebugLayer.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\CursorRenderUnit.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\OptimalScreenGraphicsCache.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Components\CursorRenderComponent.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\IScreenGraphicsCache.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\SimpleScreenGraphicsCache.h" />
     <ClInclude Include="include\BlazeEngine\UI\Nodes\FloatInput.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\SingleLineTextShaper.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\TextCursorControl.h" />
@@ -311,30 +326,22 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     <ClInclude Include="include\BlazeEngine\UI\Text\TextShaper.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\WrappedLineTextShaper.h" />
     <ClInclude Include="source\BlazeEngine\UI\Debug\UIDebugScreen.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\AntialiasedTextRenderer.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\OpenGL\AntialiasedTextRenderer_OpenGL.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\Renderers\TextRendererBase.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\QuadRenderUnit.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Input\InputEvents.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Input\PointerData.h" />
     <ClInclude Include="include\BlazeEngine\UI\Nodes\PanelButton.h" />
     <ClInclude Include="include\BlazeEngine\UI\Nodes\Slider.h" />
     <ClInclude Include="include\BlazeEngine\UI\Nodes\TextInput.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\FontAtlas.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\FontGlyphRasterizer.h" />
     <ClInclude Include="include\BlazeEngine\UI\Core\Node.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Core\NodeDataMap.h" />
     <ClInclude Include="include\BlazeEngine\UI\Core\NodeFinalTransform.h" />
     <ClInclude Include="include\BlazeEngine\UI\Core\NodeTransform.h" />
     <ClInclude Include="include\BlazeEngine\UI\Core\NodeTreeIterator.h" />
     <ClInclude Include="include\BlazeEngine\UI\Core\NodeTreeView.h" />
     <ClInclude Include="include\BlazeEngine\UI\Core\Screen.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderableNode.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\GraphicsSubSystem.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\ImageRenderUnit.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\PanelRenderUnit.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnits\StaticTextRenderUnit.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderUnit.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\IGraphicsSystem.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Components\ImageRenderComponent.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Components\PanelRenderComponent.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Components\TextRenderComponent.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Graphics\RenderComponent.h" />
     <ClInclude Include="include\BlazeEngine\UI\Nodes\EmptyNode.h" />
     <ClInclude Include="include\BlazeEngine\UI\Nodes\Image.h" />
     <ClInclude Include="include\BlazeEngine\UI\Nodes\Panel.h" />
@@ -342,8 +349,8 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     <ClInclude Include="include\BlazeEngine\UI\Text\CharacterSet.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\Font.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\FontFace.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Input\InputSubSystem.h" />
-    <ClInclude Include="include\BlazeEngine\UI\Input\InputNode.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Input\IInputSystem.h" />
+    <ClInclude Include="include\BlazeEngine\UI\Input\InputComponent.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\FontManager.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\TextShaping\TextShaping.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\TextShaping\WrappedTextShaping.h" />
@@ -357,22 +364,35 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     <ClInclude Include="source\BlazeEngine\External\rectpack2D\rectpack2D.h" />
     <ClInclude Include="source\BlazeEngine\External\rectpack2D\rect_structs.h" />
     <ClInclude Include="source\BlazeEngine\UI\Files\Consola.h" />
+    <ClInclude Include="source\BlazeEngine\UI\Graphics\EngineGraphicsSystem.h" />
     <ClInclude Include="source\BlazeEngine\UI\Graphics\Shaders\Shaders.h" />
     <ClInclude Include="include\BlazeEngine\UI\Text\TextSeparations.h" />
+    <ClInclude Include="source\BlazeEngine\UI\Input\EngineInputSystem.h" />
     <ClInclude Include="source\pch.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="source\BlazeEngine\UI\Common\TextInputBase.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\CursorRenderUnit.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Nodes\LabeledButton.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\ImageView.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\IGraphicsSystem.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Core\StyleManager.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Files\UIDebugLayer.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\Renderers\OpenGL\AntialiasedTextRenderer_OpenGL.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Nodes\TextInputBase.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Components\ButtonComponent.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Components\TextInputComponent.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderComponent.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Core\Component.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\EngineGraphicsSystem.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Input\IInputSystem.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\SimpleScreenGraphicsCache.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\OptimalScreenGraphicsCache.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Core\Engine.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Components\CursorRenderComponent.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Nodes\FloatInput.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\TextStyle.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\TextLayoutMetadata.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\WrappedLineTextShaper.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\SingleLineTextShaper.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Debug\UIDebugLayer.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Debug\UIDebugScreen.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\Renderers\OpenGL\AntialiasedTextRenderer_OpenGL.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\QuadRenderUnit.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
@@ -383,26 +403,21 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     </ClCompile>
     <ClCompile Include="source\BlazeEngine\UI\Nodes\TextInput.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\FontManager.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Common\ButtonBase.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Common\System.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Input\InputSubSystem.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Input\PointerData.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Input\EngineIInputSystem.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Nodes\PanelButton.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Nodes\Slider.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\FontAtlas.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\FontGlyphRasterizer.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Core\Node.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Core\NodeDataMap.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Core\NodeFinalTransform.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Core\NodeTransform.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Core\NodeTreeIterator.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Core\NodeTreeView.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Core\Screen.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\GraphicsSubSystem.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\ImageRenderUnit.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\PanelRenderUnit.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\RenderUnits\StaticTextRenderUnit.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Input\InputNode.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Components\ImageRenderComponent.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Components\PanelRenderComponent.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Components\TextRenderComponent.cpp" />
+    <ClCompile Include="source\BlazeEngine\UI\Input\InputComponent.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Nodes\EmptyNode.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Nodes\Image.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Files\Consola.cpp" />
@@ -431,6 +446,11 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
   <ItemGroup>
     <None Include="source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.frag" />
     <None Include="source\BlazeEngine\UI\Graphics\Shaders\OpenGL\antialiasedText.vert" />
+    <None Include="source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.frag" />
+    <None Include="source\BlazeEngine\UI\Graphics\Shaders\OpenGL\genericUI.vert" />
+  </ItemGroup>
+  <ItemGroup>
+    <Natvis Include="BlazeEngineUIDebugView.natvis" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

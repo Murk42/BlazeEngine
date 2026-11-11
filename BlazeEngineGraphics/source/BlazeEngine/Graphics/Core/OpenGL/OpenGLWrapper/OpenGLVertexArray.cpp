@@ -61,7 +61,7 @@ namespace Blaze::Graphics::OpenGL
                 [&](const FloatVertexAttributeType& type)      { SetFloatVertexAttributeFormat             (index, type, descriptor.count, offset); },
                 [&](const NormalizedVertexAttributeType& type) { SetFloatVertexAttributeAsNormalizedFormat (index, type, descriptor.count, offset); },
                 [&](const PackedVertexAttributeType& type)     { SetFloatVertexAttributeAsPackedFormat     (index, type, descriptor.count, offset); },
-                [&](const BGRAVertexAttributeType& type)       { SetFloatVertexAttributeAsBGRAFormat       (index, type, descriptor.count, offset); },
+                [&](const BGRAVertexAttributeType& type)       { SetFloatVertexAttributeAsBGRAFormat       (index, type, descriptor.count, offset); }
                 });
         }
     }

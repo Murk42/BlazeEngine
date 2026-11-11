@@ -27,7 +27,7 @@ namespace Blaze::UI::Text
 	{
 	public:
 		virtual ~TextShaper() { }
-		virtual Array<ShapedString> Shape(u8StringView text) = 0;
+		virtual Array<ShapedString> Shape(u8StringView text) const = 0;
 	private:
 	};
 }

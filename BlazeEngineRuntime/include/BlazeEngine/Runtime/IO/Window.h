@@ -5,10 +5,11 @@
 #include "BlazeEngine/Core/Container/Map.h"
 #include "BlazeEngine/Core/Common/EventQueue.h"
 #include "BlazeEngine/Core/Common/Variant.h"
+#include "BlazeEngine/Core/Event/EventDispatcher.h"
+#include "BlazeEngine/Core/Event/Event.h"
 #include "BlazeEngine/Runtime/IO/Display.h"
 #include "BlazeEngine/Common/Bitmap.h"
 #include "BlazeEngine/Runtime/IO/InputEvents.h"
-#include "BlazeEngine/Core/Event/EventDispatcher.h"
 #include <functional>
 
 namespace Blaze
@@ -20,7 +21,7 @@ namespace Blaze
 		OpenGL,
 		Vulkan,
 		Metal,
-		None
+		Unspecified
 	};
 	enum class WindowPresentMode
 	{
@@ -50,7 +51,7 @@ namespace Blaze
 		Vec2i pos                        = Vec2i(INT_MAX, INT_MAX);
 		Vec2u size                       = Vec2u(960, 540);
 		WindowPresentMode presentMode       = WindowPresentMode::Normal;
-		WindowGraphicsAPI graphicsAPI = WindowGraphicsAPI::None;
+		WindowGraphicsAPI graphicsAPI = WindowGraphicsAPI::Unspecified;
 	};
 
 	class WindowMouseCaptureHandle;
@@ -58,29 +59,29 @@ namespace Blaze
 	class BLAZE_API Window
 	{
 	public:
-		struct ResizedEvent             { Window& window; uint64 timeNS; Vec2u size;                        };
-		struct MovedEvent               { Window& window; uint64 timeNS; Vec2i pos;                         };
-		struct MinimizedEvent           { Window& window; uint64 timeNS;                                    };
-		struct MaximizedEvent           { Window& window; uint64 timeNS;                                    };
-		struct FocusGainedEvent         { Window& window; uint64 timeNS;                                    };
-		struct FocusLostEvent           { Window& window; uint64 timeNS;                                    };
-		struct MouseCaptureChangedEvent { Window& window; Input::MouseID id; bool captured;                 };
-		struct CloseEvent               { Window& window; uint64 timeNS;                                    };
-		struct DisplayChangedEvent      { Window& window; uint64 timeNS; Display::DisplayID newDisplayID;   };
-		struct ContentScaleChangedEvent { Window& window; float newContentScale;                            };
-		struct DestructionEvent         { Window& window; uint64 timeNS;                                    };
+		struct ResizedEvent              : Event<ResizedEvent             > { Window& window; uint64 timeNS; Vec2u size;                        };
+		struct MovedEvent                : Event<MovedEvent               > { Window& window; uint64 timeNS; Vec2i pos;                         };
+		struct MinimizedEvent            : Event<MinimizedEvent           > { Window& window; uint64 timeNS;                                    };
+		struct MaximizedEvent            : Event<MaximizedEvent           > { Window& window; uint64 timeNS;                                    };
+		struct FocusGainedEvent          : Event<FocusGainedEvent         > { Window& window; uint64 timeNS;                                    };
+		struct FocusLostEvent            : Event<FocusLostEvent           > { Window& window; uint64 timeNS;                                    };
+		struct MouseCaptureChangedEvent  : Event<MouseCaptureChangedEvent > { Window& window; Input::MouseID id; bool captured;                 };
+		struct CloseEvent                : Event<CloseEvent               > { Window& window; uint64 timeNS;                                    };
+		struct DisplayChangedEvent       : Event<DisplayChangedEvent      > { Window& window; uint64 timeNS; Display::DisplayID newDisplayID;   };
+		struct ContentScaleChangedEvent  : Event<ContentScaleChangedEvent > { Window& window; float newContentScale;                            };
+		struct DestructionEvent          : Event<DestructionEvent         > { Window& window; uint64 timeNS;                                    };
 
-		EventDispatcher<ResizedEvent>                resizedEventDispatcher;
-		EventDispatcher<MovedEvent>                  movedEventDispatcher;
-		EventDispatcher<MinimizedEvent>              minimizedEventDispatcher;
-		EventDispatcher<MaximizedEvent>              maximizedEventDispatcher;
-		EventDispatcher<FocusGainedEvent>            focusGainedEventDispatcher;
-		EventDispatcher<FocusLostEvent>              focusLostEventDispatcher;
-		EventDispatcher<MouseCaptureChangedEvent>    mouseCaptureChagnedEvent;
-		EventDispatcher<CloseEvent>                  closeEventDispatcher;
-		EventDispatcher<DisplayChangedEvent>         displayChangedEventDispatcher;
-		EventDispatcher<ContentScaleChangedEvent>    contentScaleChangedEventDispatcher;
-		EventDispatcher<DestructionEvent>            destructionEventDispatcher;
+		ResizedEvent::Dispatcher                resizedEventDispatcher;
+		MovedEvent::Dispatcher                  movedEventDispatcher;
+		MinimizedEvent::Dispatcher              minimizedEventDispatcher;
+		MaximizedEvent::Dispatcher              maximizedEventDispatcher;
+		FocusGainedEvent::Dispatcher            focusGainedEventDispatcher;
+		FocusLostEvent::Dispatcher              focusLostEventDispatcher;
+		MouseCaptureChangedEvent::Dispatcher    mouseCaptureChangedEvent;
+		CloseEvent::Dispatcher                  closeEventDispatcher;
+		DisplayChangedEvent::Dispatcher         displayChangedEventDispatcher;
+		ContentScaleChangedEvent::Dispatcher    contentScaleChangedEventDispatcher;
+		DestructionEvent::Dispatcher            destructionEventDispatcher;
 
 		using GenericWindowEvent = Variant<ResizedEvent, MovedEvent, MinimizedEvent, MaximizedEvent, FocusGainedEvent, FocusLostEvent, CloseEvent, DisplayChangedEvent, ContentScaleChangedEvent>;
 

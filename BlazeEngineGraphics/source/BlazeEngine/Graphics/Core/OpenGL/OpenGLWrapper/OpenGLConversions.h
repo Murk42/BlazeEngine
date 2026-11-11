@@ -3,23 +3,26 @@
 #include "BlazeEngine/Graphics/Core/OpenGL/OpenGLWrapper/OpenGLEnums.h"
 #include <GL/glew.h>
 
+#include "BlazeEngine/Graphics/Core/Texture2D.h"
+
 namespace Blaze::Graphics::OpenGL
 {
-	bool OpenGLPixelFormat(BitmapColorFormat format, GLenum& result);
+	bool OpenGLInternalPixelFormat(TextureInternalPixelFormat value, GLenum& result);
+	bool BlazeInternalTexturePixelFormat(GLenum value, TextureInternalPixelFormat& result);
+	bool BlazeInternalTexturePixelFormat(BitmapColorFormat colorFormat, BitmapColorComponentType componentType, TextureInternalPixelFormat& result);
 
-	bool OpenGLFormatByInternalPixelFormat(TextureInternalPixelFormat format, GLenum& result);
-	bool OpenGLInternalPixelFormat(TextureInternalPixelFormat format, GLenum& result);
+	bool OpenGLColorFormat(BitmapColorFormat value, GLint& result);
+	bool BlazeColorFormat(GLint value, BitmapColorFormat& result);
+	bool BlazeColorFormat(TextureInternalPixelFormat value, BitmapColorFormat& result);
+
+	bool OpenGLComponentType(BitmapColorComponentType type, GLint& result);
+	bool BlazeComponentType(GLenum type, GLenum bits, BitmapColorComponentType& result);
+
 	bool OpenGLBufferInternalPixelFormat(TextureBufferInternalPixelFormat format, GLenum& result);
 
-	bool OpenGLPixelType(BitmapColorComponentType type, GLenum& result);
-	bool OpenGLToBlazePixelType(GLenum type, BitmapColorComponentType& result);
-
-	bool OpenGLTextureMinSampling(TextureSampling min, TextureSampling mip, bool mipmaps, GLenum& result);
-	bool OpenGLTextureMagSampling(TextureSampling sampling, GLenum& result);
-	bool OpenGLTextureWrapping(TextureWrapping wrapping, GLenum& result);
-
-	bool BlazeInternalTexturePixelFormat(BitmapColorFormat format, TextureInternalPixelFormat& result);
-	bool BlazeBitmapColorFormat(TextureInternalPixelFormat format, BitmapColorFormat& result);
+	bool OpenGLTextureMinSampling(TextureFiltering min, TextureFiltering mip, bool mipmaps, GLint& result);
+	bool OpenGLTextureMagSampling(TextureFiltering sampling, GLint& result);
+	bool OpenGLTextureWrapping(TextureWrapping wrapping, GLint& result);
 
 	bool OpenGLIntegerVertexAttributeType(IntegerVertexAttributeType type, GLenum& result);
 	bool OpenGLDoubleVertexAttributeType(DoubleVertexAttributeType value, GLenum& result);

@@ -1,10 +1,15 @@
 #pragma once
 
 #include "BlazeEngine/UI/Text/CharacterSet.h"
-#include "BlazeEngine/UI/Common/ButtonBase.h"
-#include "BlazeEngine/UI/Common/System.h"
+#include "BlazeEngine/UI/Core/Engine.h"
 
-#include "BlazeEngine/UI/Core/NodeDataMap.h"
+#include "BlazeEngine/UI/Components/ButtonComponent.h"
+#include "BlazeEngine/UI/Components/CursorRenderComponent.h"
+#include "BlazeEngine/UI/Components/ImageRenderComponent.h"
+#include "BlazeEngine/UI/Components/PanelRenderComponent.h"
+#include "BlazeEngine/UI/Components/TextInputComponent.h"
+#include "BlazeEngine/UI/Components/TextRenderComponent.h"
+
 #include "BlazeEngine/UI/Core/NodeTransform.h"
 #include "BlazeEngine/UI/Core/NodeFinalTransform.h"
 #include "BlazeEngine/UI/Core/NodeTreeIterator.h"
@@ -27,28 +32,24 @@
 #include "BlazeEngine/UI/Text/TextStyle.h"
 #include "BlazeEngine/UI/Text/WrappedLineTextShaper.h"
 
-#include "BlazeEngine/UI/Debug/UIDebuggableLayer.h"
 #include "BlazeEngine/UI/Debug/UIDebugLayer.h"
 
-#include "BlazeEngine/UI/Graphics/RenderableNode.h"
-#include "BlazeEngine/UI/Graphics/GraphicsSubSystem.h"
-#include "BlazeEngine/UI/Graphics/RenderUnit.h"
+#include "BlazeEngine/UI/Graphics/IGraphicsSystem.h"
+#include "BlazeEngine/UI/Graphics/RenderComponent.h"
 #include "BlazeEngine/UI/Graphics/Renderers/TextRendererBase.h"
 #include "BlazeEngine/UI/Graphics/Renderers/AntialiasedTextRenderer.h"
 #ifdef GRAPHICS_OPENGL
 #include "BlazeEngine/UI/Graphics/Renderers/OpenGL/AntialiasedTextRenderer_OpenGL.h"
 #endif
 
-#include "BlazeEngine/UI/Graphics/RenderUnits/ImageRenderUnit.h"
-
-#include "BlazeEngine/UI/Input/InputSubSystem.h"
-#include "BlazeEngine/UI/Input/InputNode.h"
-#include "BlazeEngine/UI/Input/PointerData.h"
+#include "BlazeEngine/UI/Input/IInputSystem.h"
+#include "BlazeEngine/UI/Input/InputComponent.h"
 
 #include "BlazeEngine/UI/Nodes/EmptyNode.h"
 #include "BlazeEngine/UI/Nodes/Panel.h"
 #include "BlazeEngine/UI/Nodes/Image.h"
 #include "BlazeEngine/UI/Nodes/Label.h"
+#include "BlazeEngine/UI/Nodes/LabeledButton.h"
 #include "BlazeEngine/UI/Nodes/PanelButton.h"
 #include "BlazeEngine/UI/Nodes/Slider.h"
 #include "BlazeEngine/UI/Nodes/TextInput.h"

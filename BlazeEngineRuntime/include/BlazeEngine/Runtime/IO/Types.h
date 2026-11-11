@@ -3,6 +3,9 @@
 
 namespace Blaze::Input
 {
+#ifdef DELETE
+#undef DELETE
+#endif
     //Key represents a physical button on the keyboard. It does not depent on the language
     //or keyboard type or the active/pressed key modifiers.
     enum class Key : uint16

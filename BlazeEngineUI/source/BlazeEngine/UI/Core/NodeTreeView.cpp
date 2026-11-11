@@ -5,47 +5,31 @@
 namespace Blaze::UI
 {
 	NodeTreeView::NodeTreeView()
-		: root(nullptr)
-	{
-	}
-	NodeTreeView::NodeTreeView(Node* root)
-		: root(root)
+		: first(nullptr), last(nullptr)
 	{
 	}
 	NodeTreeView::NodeTreeView(Node& root)
-		: root(&root)
 	{
-	}
-	NodeTreeView::NodeTreeView(const NodeTreeView& other)
-		: root(other.root)
-	{		
+		first = &root;
+		last = &root;
+		while (!last->GetChildren().Empty())
+			last = &last->GetChildren().Last();
 	}
 	NodeTreeIterator NodeTreeView::AheadIterator() const
 	{
-		return NodeTreeIterator(root, true, false);
+		return {this, nullptr, true, false};
 	}
 	NodeTreeIterator NodeTreeView::FirstIterator() const
 	{
-		return NodeTreeIterator(root, false, false);
+		return {this, first, false , false};
 	}
 	NodeTreeIterator NodeTreeView::LastIterator() const
 	{
-		auto it = root;
-		while (!it->GetChildren().Empty())
-			it = &it->GetChildren().Last();		
-		return NodeTreeIterator(it, false, false);
+		return { this, last, false, false };
 	}
 	NodeTreeIterator NodeTreeView::BehindIterator() const
 	{
-		auto it = root;
-		while (!it->GetChildren().Empty())
-			it = &it->GetChildren().Last();
-		return NodeTreeIterator(it, false, true);
-	}
-	NodeTreeView& NodeTreeView::operator=(const NodeTreeView& other)
-	{
-		root = other.root;
-		return *this;
+		return { this, nullptr, false, true };
 	}
 	NodeTreeIterator begin(NodeTreeView& view) 
 	{

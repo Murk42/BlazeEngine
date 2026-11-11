@@ -53,16 +53,14 @@ namespace Blaze::UI::Text
 		return true;
 	}
 
-	TextInputControl::TextInputControl()
-	{
-	}
+	TextInputControl::TextInputControl() = default;
 	TextInputControl::TextInputControl(u8String text)
 	{
-		SetText(text);
+		SetText(std::move(text));
 	}
 	TextInputControl::TextInputControl(u8String text, uintMem cursorCharacterPos)
 	{
-		SetText(text);
+		SetText(std::move(text));
 		MoveCursorTo(cursorCharacterPos, false);
 	}
 
@@ -71,15 +69,9 @@ namespace Blaze::UI::Text
 		if (text == newText)
 			return;
 
-		text = std::move(newText);
+		SetTextSilent(std::move(newText));
 
-		if (!GetGraphemePositions(text, graphemePositions))
-		{
-			BLAZE_LOG_ERROR("Failed to get grapheme positions for text");
-			text.Clear();
-		}
-
-		cursorControl.SetMaxPos(graphemePositions.Count());
+		(void)TextChanged();
 	}
 	void TextInputControl::SetFocus(uintMem begin, uintMem end)
 	{
@@ -106,8 +98,8 @@ namespace Blaze::UI::Text
 	{
 		u8String newString = text;
 
-		uintMem begin = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning());
-		uintMem oldGraphemeCount = graphemePositions.Count();
+		const uintMem begin = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning());
+		const uintMem oldGraphemeCount = graphemePositions.Count();
 
 		if (cursorControl.GetSelectionBeginning() != cursorControl.GetSelectionEnd())
 		{
@@ -118,9 +110,10 @@ namespace Blaze::UI::Text
 
 		newString.Insert(begin, string);
 
-		SetText(std::move(newString));
-				
+		SetTextSilent(std::move(newString));
 		cursorControl.MoveCursorTo(cursorControl.GetSelectionEnd() + graphemePositions.Count() - oldGraphemeCount, false);
+		
+		(void)TextChanged();
 	}
 	void TextInputControl::EraseSelection()
 	{
@@ -132,38 +125,67 @@ namespace Blaze::UI::Text
 			u8String newString = text;
 			newString.Erase(begin, end - begin);
 
+			SetTextSilent(std::move(newString));
 			cursorControl.MoveCursorTo(cursorControl.GetSelectionBeginning(), false);
-			SetText(std::move(newString));
 
+			(void)TextChanged();
 		}
 	}
 	void TextInputControl::EraseBeforeCursor()
 	{
 		if (cursorControl.GetSelectionBeginning() == 0)
-			return;
+			return; 
 
-		uintMem begin = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning() - 1);
-		uintMem end = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning());
+		const uintMem begin = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning() - 1);
+		const uintMem end = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning());
 
 		u8String newString = text;
 		newString.Erase(begin, end - begin);
 
 		cursorControl.MoveCursorTo(cursorControl.GetSelectionBeginning() - 1, false);
-		SetText(std::move(newString));
+		SetTextSilent(std::move(newString));
+
+		(void)TextChanged();
 	}
 	void TextInputControl::EraseAfterCursor()
 	{
 		if (cursorControl.GetSelectionBeginning() == graphemePositions.Count())
 			return;
 
-		uintMem begin = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning());
-		uintMem end = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning() + 1);
+		const uintMem begin = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning());
+		const uintMem end = MapGraphemeToCharacterPos(cursorControl.GetSelectionBeginning() + 1);
 
 		u8String newString = text;
 		newString.Erase(begin, end - begin);
 
-		cursorControl.MoveCursorTo(cursorControl.GetSelectionBeginning(), false);
 		SetText(std::move(newString));
+		cursorControl.MoveCursorTo(cursorControl.GetSelectionBeginning(), false);
+
+		(void)TextChanged();
+	}
+	void TextInputControl::EraseToCursor(uintMem pos)
+	{
+		if (pos > text.Count())
+		{
+			BLAZE_LOG_FATAL("Invalid pos");
+			return;
+		}
+
+		const uintMem cursorPos = MapGraphemeToCharacterPos(cursorControl.GetCursorPos());
+
+		const uintMem begin = std::min(pos, cursorPos);
+		const uintMem end = std::max(pos, cursorPos);
+
+		if (begin == end)
+			return;
+
+		u8String newString = text;
+		newString.Erase(begin, end - begin);
+
+		cursorControl.MoveCursorTo(graphemePositions[begin], false);
+		SetTextSilent(std::move(newString));
+
+		(void)TextChanged();
 	}
 	uintMem TextInputControl::GetCursorPos() const
 	{
@@ -203,5 +225,16 @@ namespace Blaze::UI::Text
 			return text.Count();
 
 		return graphemePositions[graphemePos];
+	}
+	void TextInputControl::SetTextSilent(u8String&& newText)
+	{
+		text = std::move(newText);
+
+		if (!GetGraphemePositions(text, graphemePositions))
+		{
+			BLAZE_LOG_ERROR("Failed to get grapheme positions for text");
+			text.Clear();
+		}
+		cursorControl.SetMaxPos(graphemePositions.Count());
 	}
 }

@@ -96,7 +96,13 @@
     <ClCompile Include="source\BlazeEngine\Graphics\Core\OpenGL\FramebufferBase_OpenGL.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="source\BlazeEngine\Graphics\App\GraphicsAppRuntimeThread.cpp">
+    <ClCompile Include="source\BlazeEngine\Graphics\Core\GraphicsContext.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\Graphics\Core\RenderWindow.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\Graphics\Core\OpenGL\OpenGLWrapper\Textures\OpenGLTexture2DArray.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -128,7 +134,7 @@
     <ClInclude Include="include\BlazeEngine\Graphics\Core\RenderContext.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\Graphics\Core\RendererBase.h">
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\IRenderer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\BlazeEngine\Graphics\Core\RendererRegistry.h">
@@ -224,10 +230,19 @@
     <ClInclude Include="include\BlazeEngine\Graphics\Core\OpenGL\RendererBase_OpenGL.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\Graphics\App\GraphicsAppLayer.h">
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\RenderWindow.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\BlazeEngine\Graphics\App\GraphicsAppRuntimeThread.h">
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\Texture2D.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\OpenGL\IExternalBufferRenderer_OpenGL.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\OpenGL\OpenGLWrapper\Textures\OpenGLTexture2DArray.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\BlazeEngine\Graphics\Core\Texture2DArray.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -245,8 +260,5 @@
     <None Include="source\BlazeEngine\Graphics\Shaders\OpenGL\texturedRect.vert" />
     <None Include="source\BlazeEngine\Graphics\Shaders\OpenGL\quad2d.frag" />
     <None Include="source\BlazeEngine\Graphics\Shaders\OpenGL\quad2d.vert" />
-  </ItemGroup>
-  <ItemGroup>
-    <Natvis Include="BlazeEngineGraphicsNodeView.natvis" />
   </ItemGroup>
 </Project>

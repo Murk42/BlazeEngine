@@ -5,56 +5,31 @@
 
 namespace Blaze::UI::Nodes
 {
-	Label::Label()
-		: rebuildGlyphs(false), blocksHitTest(true), updateRenderTopology(false), wrapWidth(FLT_MAX), textFinalSize({ 0, 0 })
-	{
-		dataMap.SetTypeName("Label");		
-	}
-	Label::Label(Node& parent, const NodeTransform& transform)
-		: Label()
-	{		
-		SetParent(&parent);
-		SetTransform(transform);
-	}
-	Label::Label(Node& parent, const NodeTransform& transform, const TextStyle& textStyle, u8String text)
-		: Label(parent, transform)
-	{
-		SetTextStyle(textStyle);
-		SetText(text);
-	}
-	Label::~Label()
+	Label::Label(Node& parent, const NodeTransform& transform, StyleID textStyleID, u8String text)
+		: Node(parent, transform), text(std::move(text)), textStyleID(textStyleID)
 	{
 	}
-	void Label::Clear()
-	{
-		renderUnit.Clear();
-		MarkTransformDirty();
-	}
+	Label::~Label() = default;
+
 	void Label::SetText(u8String newText)
 	{
 		if (text == newText)
 			return;
 
-		this->text = std::move(newText);
-		rebuildGlyphs = true;
+		text = std::move(newText);
 		MarkTransformDirty();
+	}
+	void Label::SetTextStyleID(StyleID newStyleID)
+	{
+		textStyleID = newStyleID;
 	}
 	void Label::SetTextStyle(const TextStyle& newTextStyle)
 	{		
 		if (textStyle == newTextStyle)
 			return;
 
-		TextStyle oldTextStyle = std::move(textStyle);
-		textStyle = newTextStyle;
-
-		if (oldTextStyle.color != newTextStyle.color)
-			renderUnit.SetColor(textStyle.color);
-		
-		if (oldTextStyle.fontHeight != newTextStyle.fontHeight || oldTextStyle.fontName != newTextStyle.fontName)
-		{
-			rebuildGlyphs = true;
-			MarkTransformDirty();
-		}
+		textStyle = std::move(newTextStyle);
+		MarkTransformDirty();
 	}
 	void Label::SetWrapWidth(float newWrapWidth)
 	{
@@ -62,77 +37,56 @@ namespace Blaze::UI::Nodes
 			return;
 
 		wrapWidth = newWrapWidth;
-		rebuildGlyphs = true;
 		MarkTransformDirty();
 	}
-	void Label::SetBlocksHitTestFlag(bool blocksHitTest)
+	void Label::SetBlocksHitTestFlag(bool newBlocksHitTest)
 	{
-		this->blocksHitTest = blocksHitTest;
-	}
-	bool Label::PreRender(const Graphics::RenderContext& renderContext)
-	{
-		bool oldUpdateRenderTopology = updateRenderTopology;
-		updateRenderTopology = false;
-		return oldUpdateRenderTopology;
-	}
-	RenderUnitBase* Label::GetRenderUnit(uintMem index)
-	{
-		return index == 0 ? &renderUnit : nullptr;
+		blocksHitTest = newBlocksHitTest;
 	}
 	auto Label::HitTest(Vec2f screenPosition) -> HitStatus
 	{
-		HitStatus hitStatus = Node::HitTest(screenPosition);
-		if (blocksHitTest)
-			if (hitStatus != HitStatus::NotHit)
-				return HitStatus::HitBlocking;
-			else
-				return HitStatus::NotHit;
-		else
-			if (hitStatus != HitStatus::NotHit)
-				return HitStatus::HitNotBlocking;
-			else
-				return HitStatus::NotHit;
+		const HitStatus hitStatus = Node::HitTest(screenPosition);
+
+		return blocksHitTest ? hitStatus : (hitStatus == HitStatus::NotHit ? hitStatus : HitStatus::HitNotBlocking);
+	}
+	void Label::UpdateStyles(StyleManager& styleManager)
+	{
+		if (textStyleID == StyleID())
+			return;
+
+		const TextStyle newTextStyle = styleManager.GetStyle<TextStyle>(textStyleID);
+
+		if (textStyle == newTextStyle)
+			return;
+
+		textStyle = newTextStyle;
+		MarkTransformDirty();
 	}
 	void Label::UpdateTransform()
 	{
-		if (rebuildGlyphs)
+		Vec2f textFinalSize;
+
+		if (text.Empty() || textStyle.fontDataResolver == nullptr)
 		{
-			RebuildGlyphs();
-			rebuildGlyphs = false;
+			textRenderComponent.Clear();
+			textFinalSize = Vec2f(0, 0);
+		}
+		else
+		{
+			const TextStyle renderedStyle = textStyle.Scale(GetFinalScale());
+			const DefaultTextSeparationData textSeparationData{ text };
+			const Text::WrappedLineTextShaper textShaper{ text, renderedStyle, textSeparationData, wrapWidth * GetFinalScale() };
+			const Text::TextLayoutMetadata layoutMetadata{ textShaper, text, renderedStyle };
+
+			textFinalSize = textRenderComponent.Setup(layoutMetadata, renderedStyle);
 		}
 
 		NodeTransform transform = GetTransform();
 		transform.size = textFinalSize / GetFinalScale();
 		SetTransform(transform);
 	}
-	void Label::FinalScaleUpdated(const FinalScaleUpdatedEvent&)
+	void Label::FinalScaleUpdated(Node& node)
 	{
-		rebuildGlyphs = true;
 		MarkTransformDirty();
-	}
-	void Label::RebuildGlyphs()
-	{
-		if (text.Empty() || textStyle.fontHeight == 0 || textStyle.fontName.Empty() || textStyle.fontManager == nullptr)
-		{
-			renderUnit.Clear();
-
-			textFinalSize = { 0, 0 };
-			return;
-		}
-
-		TextStyle renderedStyle = textStyle.Scale(GetFinalScale());
-		
-		DefaultTextSeparationData textSeparationData{ text };
-
-		Text::WrappedLineTextShaper textShaper{ text, renderedStyle, textSeparationData, wrapWidth * GetFinalScale() };
-		auto shapedLines = textShaper.Shape(text);
-
-		Text::TextLayoutMetadata layoutMetadata;
-		layoutMetadata.UpdateLayoutData(shapedLines, renderedStyle);						
-
-		textFinalSize = renderUnit.Initialize(layoutMetadata, renderedStyle);
-
-		updateRenderTopology = renderedStyle.GetFontData().rendererTypeID != renderUnit.GetRequiredRendererTypeID();
-
 	}
 }

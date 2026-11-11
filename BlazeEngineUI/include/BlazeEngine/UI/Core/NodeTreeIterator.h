@@ -2,6 +2,7 @@
 
 namespace Blaze::UI
 {
+	class NodeTreeView;
 	class Node;
 
 	class BLAZE_API NodeTreeIterator
@@ -11,9 +12,7 @@ namespace Blaze::UI
 		using value_type = Node;
 
 		NodeTreeIterator();
-		NodeTreeIterator(const NodeTreeIterator& other);
-		//Constructs a iterator pointing to the first node in the tree in which <node> is found
-		NodeTreeIterator(Node* node, bool ahead, bool behind);
+		NodeTreeIterator(const NodeTreeIterator& other) = default;
 
 		Node* Ptr() const;
 		bool IsNull() const;
@@ -29,12 +28,15 @@ namespace Blaze::UI
 		bool operator==(const NodeTreeIterator& other) const;
 		bool operator!=(const NodeTreeIterator& other) const;
 
-		operator bool() const;
-
-		NodeTreeIterator& operator=(const NodeTreeIterator& other);
+		NodeTreeIterator& operator=(const NodeTreeIterator& other) = default;
 	private:
 		Node* ptr;
+		const NodeTreeView* tree;
 		bool ahead : 1;
 		bool behind : 1;
+
+		NodeTreeIterator(const NodeTreeView* tree, Node* ptr, bool ahead, bool behind);
+
+		friend class NodeTreeView;
 	};
 }

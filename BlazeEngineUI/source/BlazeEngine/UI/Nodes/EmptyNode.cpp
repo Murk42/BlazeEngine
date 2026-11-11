@@ -3,10 +3,6 @@
 
 namespace Blaze::UI::Nodes
 {
-	EmptyNode::EmptyNode()
-	{
-		dataMap.SetTypeName("EmptyNode");
-	}
 	EmptyNode::EmptyNode(Node& node, const NodeTransform& transform)
 		: Node(node, transform)
 	{

@@ -1,8 +1,12 @@
 #pragma once
 #include "BlazeEngine/Core/Common/Color.h"
-#include "BlazeEngine/Graphics/Core/RendererBase.h"
-#include "BlazeEngine/UI/Text/FontGlyphRasterizer.h"
-#include "BlazeEngine/Core/Resource/ResourceRef.h"
+#include "BlazeEngine/Graphics/Core/IRenderer.h"
+#include "BlazeEngine/Graphics/Core/Texture2D.h"
+
+namespace Blaze::UI
+{
+	class FontGlyphRasterizer;
+}
 
 namespace Blaze::Graphics
 {
@@ -10,7 +14,7 @@ namespace Blaze::Graphics
 	{
 		//The RGB channels of the texture and the color are mixed using the blend parameter.
 		//The A channel of the texture and the color are multiplied together with the alpha parameter.
-		ResourceBaseRef texture;
+		const Texture2D& texture;
 		Vec2f uv1, uv2;
 		Vec2f pos, right, up;
 		ColorRGBAf color;
@@ -18,7 +22,7 @@ namespace Blaze::Graphics
 		float alpha;
 	};
 
-	class BLAZE_API TextRendererBase : public virtual RendererBase
+	class BLAZE_API TextRendererBase : public virtual IRenderer
 	{
 	public:
 		virtual void Render(const TextRectRenderData& data) = 0;

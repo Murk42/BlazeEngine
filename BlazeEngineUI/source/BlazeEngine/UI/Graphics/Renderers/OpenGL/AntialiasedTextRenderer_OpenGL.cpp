@@ -22,12 +22,6 @@ namespace Blaze::Graphics::OpenGL
 	AntialiasedTextRenderer_OpenGL::AntialiasedTextRenderer_OpenGL(GraphicsContext_OpenGL& graphicsContext, uintMem bufferInstanceCount, bool loadDefaultShaders)
 		: BufferedRendererBase_OpenGL(graphicsContext, bufferInstanceCount * sizeof(Instance)), instanceCount(0)
 	{
-		if (loadDefaultShaders)
-		{
-			auto vert = OpenGL::VertexShader(ShaderSources::antialiasedText_vert);
-			auto frag = OpenGL::FragmentShader(ShaderSources::antialiasedText_frag);
-			SetShaderProgram(ShaderProgram{ { vert, frag } });
-		}
 
 		va.SetVertexAttribute({ 0, &Instance::color, 1 });
 		va.SetVertexAttribute({ 1, &Instance::p1, 1 });
@@ -60,9 +54,7 @@ namespace Blaze::Graphics::OpenGL
 	{
 		int textureIndex = 0;
 
-		auto* texture = data.texture.GetValue<OpenGL::Texture2D>();
-
-		if (texture == nullptr)
+		if (auto* const texture = dynamic_cast<const Texture2D_OpenGL*>(&data.texture); texture == nullptr)
 			textureIndex = -1;
 		else
 		{
@@ -83,7 +75,7 @@ namespace Blaze::Graphics::OpenGL
 
 		WaitFence();
 
-		((Instance*)GetBufferMap())[instanceCount] = Instance{
+		static_cast<Instance*>(GetBufferMap())[instanceCount] = Instance{
 			.color = data.color,
 			.p1 = data.pos,
 			.p2 = data.pos + data.right,
@@ -109,7 +101,7 @@ namespace Blaze::Graphics::OpenGL
 
 		for (uint i = 0; i < _countof(textures) && textures[i] != nullptr; ++i)
 		{
-			program.SetUniform(1 + i, static_cast<int>(i));
+			program.SetUniform(i + 1U, static_cast<int>(i));
 			graphicsContext.SetActiveTextureSlot(i);
 			graphicsContext.SelectTexture(textures[i]);
 			textures[i] = nullptr;

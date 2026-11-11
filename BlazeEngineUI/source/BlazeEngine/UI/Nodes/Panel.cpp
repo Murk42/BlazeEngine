@@ -3,48 +3,30 @@
 
 namespace Blaze::UI::Nodes
 {
-	Panel::Panel()
-		: blocksHitTest(true)
+	Panel::Panel(Node& parent, const NodeTransform& transform, StyleID styleID)
+		: Node(parent, transform), blocksHitTest(true)
 	{
-		dataMap.SetTypeName("Panel");
+		SetStyle(styleID);
 	}
-	Panel::Panel(Node& parent, const NodeTransform& transform, const PanelStyle& style)
-		: Panel()
+	Panel::~Panel() = default;
+	void Panel::SetStyle(StyleID styleID)
 	{
-		SetStyle(style);
-		SetTransform(transform);
-		SetParent(&parent);
-	}
-	Panel::~Panel()
-	{
-	}
-	void Panel::SetStyle(const PanelStyle& style)
-	{
-		renderUnit.style = style;
-	}
-	PanelStyle Panel::GetStyle() const
-	{
-		return renderUnit.style;
+		this->styleID = styleID;
 	}
 	void Panel::SetBlocksHitTestFlag(bool blocksHitTest)
 	{
 		this->blocksHitTest = blocksHitTest;
 	}
-	RenderUnitBase* Panel::GetRenderUnit(uintMem index)
-	{
-		if (index == 0)
-			return &renderUnit;
-		return nullptr;
-	}
 	Node::HitStatus Panel::HitTest(Vec2f screenPosition)
 	{
 		return blocksHitTest ? Node::HitTest(screenPosition) : HitStatus::NotHit;
 	}
-	void Panel::FinalTransformUpdatedEvent(const Node::FinalTransformUpdatedEvent& event)
+	void Panel::UpdateStyles(StyleManager& styleManager)
 	{
-		auto finalTransform = GetFinalTransform();
-		renderUnit.pos = finalTransform.position;
-		renderUnit.right = finalTransform.Right() * finalTransform.size.x;
-		renderUnit.up = finalTransform.Up() * finalTransform.size.y;
+		panelRenderComponent.SetStyle(styleManager.GetStyle<PanelStyle>(styleID));
+	}
+	void Panel::FinalTransformUpdated(Node& node)
+	{
+		panelRenderComponent.SetTransform({}, node.GetFinalTransform().size);
 	}
 }
