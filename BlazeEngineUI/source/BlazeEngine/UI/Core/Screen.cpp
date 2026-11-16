@@ -10,6 +10,8 @@ namespace Blaze::UI
 	Screen::Screen(Engine& engine)
 		: Node(*this), engine(engine)
 	{
+		isScreen = true;
+
 		SetTransform({
 			.position = { 0.0f, 0.0f},
 			.parentPivot = { 0.0f, 0.0f},
@@ -37,6 +39,10 @@ namespace Blaze::UI
 
 			Vec2f localSpacePos = node.TransformFromFinalToLocalSpace(screenPos);
 
+			//The clip rect is in final units while the local space position is unscaled
+			if (!node.GetClipRect().Contains(localSpacePos * node.GetFinalScale()))
+				continue;
+
 			HitStatus newHit = node.HitTest(localSpacePos);
 
 			if (newHit != HitStatus::NotHit)
@@ -57,7 +63,7 @@ namespace Blaze::UI
 				.right = { 1.0f, 0.0f}
 		};
 
-		CleanSubtree(*this, 1.0f, topTransform);
+		CleanSubtree(*this, 1.0f, topTransform, NodeClipRect::Unbounded());
 	}
 	void Screen::OnNodeEnabledStateChanged(Node& node)
 	{
@@ -72,7 +78,7 @@ namespace Blaze::UI
 		NodeDestroyed(NodeDestroyedSignal{ .screen = *this, .node = node });
 	}
 
-	void Screen::CleanSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform)
+	void Screen::CleanSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform, const NodeClipRect& parentChildrenClip)
 	{
 		if (!root.enabled)
 			return;
@@ -85,7 +91,7 @@ namespace Blaze::UI
 
 		if (root.finalTransformDirty)
 		{
-			UpdateSubtree(root, parentScale, parentTransform);
+			UpdateSubtree(root, parentScale, parentTransform, parentChildrenClip);
 		}
 		else
 		{
@@ -93,8 +99,10 @@ namespace Blaze::UI
 
 			if (root.descendantFinalTransformDirty || root.descendantRenderDataDirty || root.descendantTransformDirty)
 			{
+				const NodeClipRect childrenClip = root.GetChildrenClipRect();
+
 				for (auto& child : root.children)
-					CleanSubtree(child, root.finalScale, root.finalTransform);
+					CleanSubtree(child, root.finalScale, root.finalTransform, childrenClip);
 
 				root.descendantFinalTransformDirty = false;
 				root.descendantRenderDataDirty = false;
@@ -102,18 +110,20 @@ namespace Blaze::UI
 			}
 		}
 	}
-	void Screen::UpdateSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform)
+	void Screen::UpdateSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform, const NodeClipRect& parentChildrenClip)
 	{
 		if (!root.enabled)
 			return;
 
 		CleanNodeFinalScale(root, parentScale);
 		CleanNodeTransform(root);
-		UpdateNodeFinalTransform(root, parentTransform);
+		UpdateNodeFinalTransform(root, parentTransform, parentChildrenClip);
 		CleanNodeRenderData(root);
 
+		const NodeClipRect childrenClip = root.GetChildrenClipRect();
+
 		for (auto& child : root.children)
-			UpdateSubtree(child, root.finalScale, root.finalTransform);
+			UpdateSubtree(child, root.finalScale, root.finalTransform, childrenClip);
 
 		root.descendantFinalTransformDirty = false;
 		root.descendantRenderDataDirty = false;
@@ -136,7 +146,7 @@ namespace Blaze::UI
 		node.UpdateTransform();
 		node.transformDirty = false;
 	}
-	void Screen::UpdateNodeFinalTransform(Node& node, const NodeFinalTransform& parentTransform)
+	void Screen::UpdateNodeFinalTransform(Node& node, const NodeFinalTransform& parentTransform, const NodeClipRect& parentChildrenClip)
 	{
 		NodeFinalTransform newFinalTransform;
 
@@ -168,10 +178,59 @@ namespace Blaze::UI
 
 		node.finalTransform = newFinalTransform;
 
+		//Must be done before FinalTransformUpdated is called so that handlers see the new clip rect
+		UpdateNodeClipRect(node, parentTransform, parentChildrenClip);
+
 		node.finalTransformDirty = false;
 		(void)node.FinalTransformUpdated(node);
 
 		node.renderDataDirty = true;
+	}
+	void Screen::UpdateNodeClipRect(Node& node, const NodeFinalTransform& parentTransform, const NodeClipRect& parentChildrenClip)
+	{
+		//Screen nodes reset clipping for themselves and their subtree
+		if (node.isScreen)
+		{
+			node.clipRect = NodeClipRect::Unbounded();
+			return;
+		}
+
+		//The parent clip can only be carried over exactly if the node's rotation relative to the parent is a multiple
+		//of 90 degrees. Otherwise the parent clip is dropped
+		const float quarterTurns = node.transform.rotation / (static_cast<float>(Math::PI) * 0.5f);
+		const float roundedQuarterTurns = std::round(quarterTurns);
+
+		if (std::abs(quarterTurns - roundedQuarterTurns) > 1e-4f)
+		{
+			node.clipRect = NodeClipRect::Unbounded();
+			return;
+		}
+
+		//Exact axis directions of the node's frame expressed in the parent's frame
+		int quarterTurnIndex = static_cast<int>(roundedQuarterTurns) % 4;
+		if (quarterTurnIndex < 0)
+			quarterTurnIndex += 4;
+
+		static const Vec2f rightTable[4] = { { 1.0f, 0.0f }, { 0.0f, 1.0f }, { -1.0f, 0.0f }, { 0.0f, -1.0f } };
+		const Vec2f relativeRight = rightTable[quarterTurnIndex];
+		const Vec2f relativeUp = { -relativeRight.y, relativeRight.x };
+
+		//Offset of the node's origin from the parent's origin, in the parent's frame
+		const Vec2f screenSpaceOffset = node.finalTransform.position - parentTransform.position;
+		const Vec2f offset = { parentTransform.Right().DotProduct(screenSpaceOffset), parentTransform.Up().DotProduct(screenSpaceOffset) };
+
+		//Clip rect relative to the node's origin, still along the parent's axes
+		const Vec2f min = parentChildrenClip.min - offset;
+		const Vec2f max = parentChildrenClip.max - offset;
+
+		//Map into the node's axes. Since the mapping only swaps and negates axes the corners map to corners
+		const Vec2f a = { relativeRight.DotProduct(min), relativeUp.DotProduct(min) };
+		const Vec2f b = { relativeRight.DotProduct(max), relativeUp.DotProduct(max) };
+
+		node.clipRect = {
+			.min = { a.x < b.x ? a.x : b.x, a.y < b.y ? a.y : b.y },
+			.max = { a.x > b.x ? a.x : b.x, a.y > b.y ? a.y : b.y }
+		};
 	}
 	void Screen::CleanNodeRenderData(Node& node)
 	{

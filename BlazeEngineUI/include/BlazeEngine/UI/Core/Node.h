@@ -91,6 +91,24 @@ namespace Blaze::UI
 		*/
 		bool GetNodeEnabledFlag() const;
 
+		/**
+		* @brief Sets whether the children of this node are clipped to this node's bounds. Clipping accumulates through
+		* the tree, a node is clipped by all of its clipping ancestors up to the nearest screen node. Screen nodes reset
+		* clipping for their subtree.
+		*/
+		void SetClipChildrenFlag(bool newClipChildrenFlag);
+		bool GetClipChildrenFlag() const;
+		/**
+		* @returns The region this node is allowed to draw in and be hit in. See NodeClipRect for the coordinate space.
+		* Valid after the final transform has been updated.
+		*/
+		const NodeClipRect& GetClipRect() const;
+		/**
+		* @returns The region this node's children are allowed to draw in, in this node's frame. Same as GetClipRect()
+		* unless the clip children flag is set, in which case it is also intersected with this node's bounds.
+		*/
+		NodeClipRect GetChildrenClipRect() const;
+
 		template<IsDerivedFrom<Component> C>
 		C* GetComponent();
 		ArrayView<Component&> GetComponents() const;
@@ -133,6 +151,10 @@ namespace Blaze::UI
 		float finalScale;
 		NodeTransform transform;
 		NodeFinalTransform finalTransform;
+		NodeClipRect clipRect;
+
+		bool isScreen : 1; //Set by the Screen constructor. Screen nodes reset clipping for their subtree
+		bool clipChildren : 1;
 
 		bool enabled : 1; //Stores weather this node is enabled, accounting for parent nodes
 		bool enabledFlag : 1; //Stores weather this nodes enabled flag is on or off
@@ -169,6 +191,8 @@ namespace Blaze::UI
 	inline void Node::Enable() { SetEnabledFlag(true); }
 	inline bool Node::IsEnabled() const { return enabled; }
 	inline bool Node::GetNodeEnabledFlag() const { return enabledFlag; }
+	inline bool Node::GetClipChildrenFlag() const { return clipChildren; }
+	inline const NodeClipRect& Node::GetClipRect() const { return clipRect; }
 	inline Node* Node::GetNextNodeInTree() const { return next; }
 	inline Node* Node::GetPreviousNodeInTree() const { return prev; }
 	inline ArrayView<Node&> Node::GetChildren() const { return children; }

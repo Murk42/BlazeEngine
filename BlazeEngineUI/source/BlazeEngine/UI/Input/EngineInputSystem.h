@@ -23,9 +23,16 @@ namespace Blaze::UI
 		Input::MouseID GetCapturedMouse(const InputComponent& node) override;
 		bool FreeMouse(InputComponent& node) override;
 
-		//TODO when calling this, if the mouse is outside the window hitNodes should be empty
-		void HandleMouseMotionEvent(Input::MouseID mouseID, Vec2f pos, ArrayView<Node&> newHits, Node* blockingNode);
+		/*
+			Stores the raycast result for the mouse and updates which nodes are signalled as hit. Called for every mouse
+			motion event, captured or not. 'event.captured' is used to detect a capture held by someone else (another
+			UI engine or a layer), in which case none of this system's nodes are signalled as hit.
+		*/
+		void HandleMouseMotionEvent(const Input::MouseMotionEvent& event, ArrayView<Node&> newHits, Node* blockingNode);
 		Input::EventProcessedState ProcessInputEvent(const Input::GenericInputEvent& event);
+
+		void NodeDestroyed(const Screen::NodeDestroyedSignal& signal);
+		void SubtreeEnabledStateChanged(const Screen::SubtreeEnabledStateChangedSignal& signal);
 
 		InputSystem& operator=(const InputSystem&) = delete;
 		InputSystem& operator=(InputSystem&&) = delete;
@@ -35,14 +42,25 @@ namespace Blaze::UI
 		Window& window;
 		InputComponent* selectedNode;
 		Map<Input::MouseID, PointerData> pointerMap;
+		//Set when a synthetic mouse motion event is queued and cleared by the next mouse motion event, so only one is queued at a time
+		bool syntheticMouseMotionEventPending;
 
 		PointerData& GetPointerData(Input::MouseID mouseID, Vec2f pos);
-		void CapturedMouseEvent(const WindowMouseCaptureHandle::CapturedMouseEvent& event);
+		void MouseCaptureLost(const WindowMouseCaptureHandle::MouseCaptureLostEvent& event);
+		/*
+			Compares the signalled hits with the stored raycast result, filtered by the capture state, and sends
+			MouseHitStatusChanged to every node whose hit state changed:
+				- captured by this system: only the capturing node, if the raycast reached it
+				- captured by someone else: no nodes
+				- not captured: all raycast hits
+		*/
+		void UpdateSignalledHits(PointerData& pointerData);
 
 		template<typename T>
 		void SignalInputEvent(InputComponent& node, const T& event);
 
-		//Throw a mouse motion event to hit test the entire application again
-		void ThrowSyntheticMouseMotionEvent() const;
+		//Queues a mouse motion event for every mouse in the window, so the whole application (not just this engine) hit tests
+		//again. Used when the hit state can change without the mouse moving
+		void ThrowSyntheticMouseMotionEvent();
 	};
 }

@@ -65,8 +65,9 @@ namespace Blaze
 		this->count = count;
 		this->reserved = count;
 
+		//Not forwarded, every element is constructed from the same arguments
 		for (uintMem i = 0; i < count; ++i)
-			std::construct_at(ptr + i, std::forward<Args>(args)...);
+			std::construct_at(ptr + i, args...);
 	}
 	template<typename T, AllocatorType Allocator>
 	template<typename T2, uintMem S> requires IsConvertibleTo<const T2&, typename Array<T, Allocator>::StoredType>
@@ -87,12 +88,12 @@ namespace Blaze
 	inline Array<T, Allocator>::Array(const T2* ptr, uintMem count)
 		: ptr(nullptr), count(0), reserved(0)
 	{
+		if (count == 0)
+			return;
+
 		if (ptr != nullptr)
-			if (count != 0)
-				CopyConstructUnsafe(ptr, count);
-			else
-				BLAZE_LOG_FATAL("Creating array with a non nullptr but a count 0");
-		else if (count != 0)
+			CopyConstructUnsafe(ptr, count);
+		else
 		{
 			this->ptr = ReallocateUnsafe(count);
 
@@ -215,38 +216,15 @@ namespace Blaze
 		}
 		else
 		{
-			bool handled = false;
+			//Constructed before shifting, because 'args' might reference an element that is about to be moved
+			StoredType temp(std::forward<Args>(args)...);
 
-			//Check if 'args' could be a reference to an element in the array
-			if constexpr (SameAs<TypeGroup<Args...>, TypeGroup<const T&>> || SameAs<TypeGroup<Args...>, TypeGroup<T&&>>)
-			{
-				const T* elementPtr = &(args, ...);
+			std::construct_at(ptr + count, std::move(ptr[count - 1]));
 
-				if (elementPtr >= ptr && elementPtr - ptr >= index && elementPtr - ptr < count)
-				{
-					//If 'args' references an element in the array that would be moved when inserting the new element, first create the new element and then move the others
-					T temp{ std::forward<Args>(args)... };
+			for (uintMem i = count - 1; i > index; --i)
+				ptr[i] = std::move(ptr[i - 1]);
 
-					std::construct_at(ptr + count, std::move(ptr[count - 1]));
-
-					for (uintMem i = count - 1; i > index; --i)
-						ptr[i] = std::move(ptr[i - 1]);
-
-					ptr[index] = std::move(temp);
-
-					handled = true;
-				}
-			}
-			
-			if (!handled)
-			{
-				std::construct_at(ptr + count, std::move(ptr[count - 1]));
-
-				for (uintMem i = count - 1; i > index; --i)
-					ptr[i] = std::move(ptr[i - 1]);
-
-				ptr[index] = T(std::forward<Args>(args)...);
-			}
+			ptr[index] = std::move(temp);
 		}
 		++count;
 
@@ -263,6 +241,10 @@ namespace Blaze
 	{
 		if (auto newPtr = ReallocateUnsafe(count + other.Count()))
 		{
+			//Firstly construct the new elements (explained in the AddBack method)
+			for (uintMem i = 0; i < other.Count(); ++i)
+				std::construct_at(newPtr + count + i, other[i]);
+
 			for (uintMem i = 0; i < count; ++i)
 				std::construct_at(newPtr + i, std::move(ptr[i]));
 
@@ -270,9 +252,11 @@ namespace Blaze
 			allocator.Free(ptr);
 			ptr = newPtr;
 		}
-
-		for (uintMem i = 0; i < other.Count(); ++i)
-			std::construct_at(ptr + count + i, other[i]);
+		else
+		{
+			for (uintMem i = 0; i < other.Count(); ++i)
+				std::construct_at(ptr + count + i, other[i]);
+		}
 
 		count += other.Count();
 	}
@@ -299,29 +283,36 @@ namespace Blaze
 		}
 
 		count += other.count;
+
+		other.Clear();
 	}
 	template<typename T, AllocatorType Allocator>
-	inline void Array<T, Allocator>::Insert(uintMem index, ArrayView<T> array)  requires std::move_constructible<StoredType>
+	inline void Array<T, Allocator>::Insert(uintMem index, ArrayView<T> array) requires std::copy_constructible<StoredType> && std::is_copy_assignable_v<StoredType>
 	{
 #ifdef BLAZE_INVALID_ITERATOR_CHECK
 		if (index > count)
 			BLAZE_LOG_FATAL("Trying to add an element outside the array");
-#endif		
+#endif
 
 		if (index == count)
+		{
 			Append(array);
+			return;
+		}
 
-		if (auto newPtr = ReallocateUnsafe(count + array.Count()))
+		const uintMem insertCount = array.Count();
+
+		if (auto newPtr = ReallocateUnsafe(count + insertCount))
 		{
 			//Firstly construct the new elements (explained in the AddBack method)
-			for (uintMem i = index; i < index + array.Count(); ++i)
-				std::construct_at(newPtr + i, array[i - index]);
+			for (uintMem i = 0; i < insertCount; ++i)
+				std::construct_at(newPtr + index + i, array[i]);
 
 			for (uintMem i = 0; i < index; ++i)
 				std::construct_at(newPtr + i, std::move(ptr[i]));
 
-			for (uintMem i = index + array.Count(); i < count + array.Count(); ++i)
-				std::construct_at(newPtr + i, std::move(ptr[i - array.Count()]));
+			for (uintMem i = index; i < count; ++i)
+				std::construct_at(newPtr + i + insertCount, std::move(ptr[i]));
 
 			std::destroy_n(ptr, count);
 			allocator.Free(ptr);
@@ -329,120 +320,38 @@ namespace Blaze
 		}
 		else
 		{
-			/*
-				  |7|8|
-					 V
-			  |1|2|3|4|5|6|
-
-			  |1|2|3|7|8|4|5|6|
-
-
-
-			  scenario 1 (index + array.Count() < count)
-			  |           V       |
-			  |           #####        | 
-
-			  scenario 2 (index + array.Count() >= count)
-			  |           V       |
-			  |           ############        |
-			*/
-
-			T* sourcePtr = const_cast<T*>(array.Ptr());
-			T* tempBuffer = nullptr;
-
-			// If the source array is a sub-array of this array, we must allocate a temporary copy
-			// of the source array, because by moving the elements to make space for the source array its elements won't be the same
-			if (array.Ptr() >= ptr && array.Ptr() < (ptr + count))
+			//If the source is a part of this array it is copied first, shifting the elements would change it
+			Array sourceCopy;
+			const StoredType* source = array.Ptr();
+			if (source >= ptr && source < ptr + count)
 			{
-				tempBuffer = static_cast<T*>(allocator.Allocate(array.Count() * sizeof(T)));
-				for (uintMem i = 0; i < array.Count(); ++i)
-					std::construct_at(tempBuffer + i, sourcePtr[i]);
-				sourcePtr = tempBuffer;
-			}				
-
-			//Construct new elements (constructed from the old elements)
-			for (uintMem i = 0; i < array.Count(); ++i)
-			{
-				uintMem src = count - i - 1;
-				uintMem dst = src + array.Count();
-
-				std::construct_at(ptr + dst, std::move(ptr[src]));
+				sourceCopy.Append(array);
+				source = sourceCopy.ptr;
 			}
 
-			if (index + array.Count() < count)
+			//Shift the elements from 'index' onward by 'insertCount', starting from the last one so none is overwritten
+			//before it is moved. Slots past the old end aren't constructed yet
+			for (uintMem i = count; i > index; --i)
 			{
-				for (uintMem i = 0; i < count - (index + array.Count()); ++i)
-				{
-					uintMem dst = count - i - 1;
-					uintMem src = dst - array.Count();
+				const uintMem dst = i - 1 + insertCount;
 
-					ptr[dst] = std::move(ptr[src]);
-				}
-
-				for (uintMem i = 0; i < array.Count(); ++i)
-				{
-					uintMem src = array.Count() - i - 1;
-					uintMem dst = index + src;
-
-					ptr[dst] = std::move(sourcePtr[src]);
-				}
+				if (dst >= count)
+					std::construct_at(ptr + dst, std::move(ptr[i - 1]));
+				else
+					ptr[dst] = std::move(ptr[i - 1]);
 			}
-			else
-			{
-				for (uintMem i = 0; i < index + array.Count() - count; ++i)
-				{
-					uintMem src = array.Count() - i - 1;
-					uintMem dst = index + src;
 
-					std::construct_at(ptr + dst, std::move(sourcePtr[src]));
-				}
-
-				for (uintMem i = 0; i < count - index; ++i)
-				{
-					uintMem dst = count - i - 1;
-					uintMem src = dst - index;
-
-					ptr[dst] = std::move(sourcePtr[src]);
-				}
-			}
-			
-			if (tempBuffer)
-			{
-				std::destroy_n(tempBuffer, array.Count());
-				allocator.Free(tempBuffer);
-			}
+			for (uintMem i = 0; i < insertCount; ++i)
+				if (index + i >= count)
+					std::construct_at(ptr + index + i, source[i]);
+				else
+					ptr[index + i] = source[i];
 		}
 
-		count += array.Count();
+		count += insertCount;
 	}
-	/*
-	if (array.End() > End())
-			{
-				BLAZE_LOG_FATAL("Trying to insert a sub-array of an array into the same array, but the sub-array ends outside the array");
-				return;
-			}
-
-			for (uintMem i = count; i > index; --i)
-				std::construct_at(ptr + array.Count() + i - 1, std::move(ptr[count + i - 1]));
-
-			uintMem i = 0;
-			uintMem assignEnd = count - index;
-
-			for (; i < assignEnd; ++i)
-				ptr[index + i] = std::move(ptr[i - 1]);
-
-			if (index + array.Count() > count)
-			{
-				//There are more elements left to construct
-				for (uintMem i = 0; i < index + array.Count() - count; ++i)
-					std::construct_at(ptr + count + i, std::move([count + i - 1]));
-			}
-			else
-			{
-
-			}*/
 	template<typename T, AllocatorType Allocator>
-	inline void Array<T, Allocator>::Insert(Iterator it, ArrayView<T> array)  requires std::move_constructible<StoredType>
+	inline void Array<T, Allocator>::Insert(Iterator it, ArrayView<T> array) requires std::copy_constructible<StoredType> && std::is_copy_assignable_v<StoredType>
 	{
 		Insert(it.Ptr() - ptr, array);
 	}
@@ -462,22 +371,14 @@ namespace Blaze
 		}
 #endif
 
-		auto oldPtr = ptr;
-		auto oldCount = count;
-
-		if (auto newPtr = ReallocateUnsafe(index))
-		{
-			for (uintMem i = 0; i < index; ++i)
-				std::construct_at(newPtr + i, std::move(ptr[i]));
-
-			ptr = newPtr;
-		}
-
-		count = index;
-
-		return Array<T, Allocator>(oldCount - count, [oldPtr, index](StoredType* ptr, uintMem i) {
-			std::construct_at(ptr, std::move(*(oldPtr + index + i)));
+		Array<T, Allocator> result(count - index, [this, index](StoredType* dst, uintMem i) {
+			std::construct_at(dst, std::move(ptr[index + i]));
 			});
+
+		//Destroys the moved-from elements and shrinks the buffer if needed
+		Splice(index, count - index);
+
+		return result;
 	}
 	template<typename T, AllocatorType Allocator>
 	inline void Array<T, Allocator>::EraseLast() requires std::is_move_constructible_v<StoredType>
@@ -499,7 +400,7 @@ namespace Blaze
 		}
 		else
 		{
-			std::destroy_at(ptr + count);
+			std::destroy_at(ptr + count - 1);
 		}
 
 		count--;
@@ -533,7 +434,7 @@ namespace Blaze
 				for (uintMem i = index; i < count - 1; ++i)
 				{
 					std::destroy_at(ptr + i);
-					std::construct_at(ptr + i, ptr[i + 1]);
+					std::construct_at(ptr + i, std::move(ptr[i + 1]));
 				}
 
 			std::destroy_at(ptr + count - 1);
@@ -653,8 +554,9 @@ namespace Blaze
 				ptr = newPtr;
 			}
 
+			//Not forwarded, every element is constructed from the same arguments
 			for (uintMem i = count; i < newCount; ++i)
-				std::construct_at(ptr + i, std::forward<Args>(args)...);
+				std::construct_at(ptr + i, args...);
 		}
 
 		count = newCount;
@@ -994,27 +896,6 @@ namespace Blaze
 		return true;
 	}
 	template<typename T, AllocatorType Allocator>
-	inline bool Array<T, Allocator>::operator!=(const ArrayView<T>& other) const requires std::equality_comparable<typename Array<T, Allocator>::StoredType>
-	{
-		if (count != other.Count())
-			return true;
-
-		auto const end = ptr + count;
-		auto it1 = ptr;
-		auto it2 = other.Ptr();
-
-		while (it1 != end)
-		{
-			if (!(*it1 == *it2))
-				return true;
-
-			++it1;
-			++it2;
-		}
-
-		return false;
-	}
-	template<typename T, AllocatorType Allocator>
 	inline Array<T, Allocator>& Array<T, Allocator>::operator=(const Array& other) requires std::copy_constructible<typename Array<T, Allocator>::StoredType>&& std::assignable_from<typename Array<T, Allocator>::StoredType&, const typename Array<T, Allocator>::StoredType&>
 	{
 		CopyAssign(other.ptr, other.count);
@@ -1024,6 +905,11 @@ namespace Blaze
 	template<typename T, AllocatorType Allocator>
 	inline Array<T, Allocator>& Array<T, Allocator>::operator=(Array&& other) noexcept
 	{
+		if (this == &other)
+			return *this;
+
+		Clear();
+
 		ptr = other.ptr;
 		count = other.count;
 		reserved = other.reserved;
@@ -1063,7 +949,10 @@ namespace Blaze
 			}
 
 			for (uintMem i = 0; i < count; ++i)
-				std::construct_at(ptr + i, static_cast<T>(src[i]));
+				if constexpr (IsConstructibleFrom<T, T2>)
+					std::construct_at(ptr + i, src[i]);
+				else
+					std::construct_at(ptr + i, static_cast<T>(src[i]));
 
 			this->count = count;
 		}
@@ -1082,21 +971,24 @@ namespace Blaze
 		{
 			if (auto newPtr = ReallocateUnsafe(newCount))
 			{
+				//Constructed before the old elements are destroyed, because 'src' might point into them
+				for (uintMem i = 0; i < newCount; ++i)
+					if constexpr (IsConstructibleFrom<T, T2>)
+						std::construct_at(newPtr + i, src[i]);
+					else
+						std::construct_at(newPtr + i, static_cast<T>(src[i]));
+
 				std::destroy_n(ptr, count);
 				allocator.Free(ptr);
 
 				ptr = newPtr;
-
-				for (uintMem i = 0; i < newCount; ++i)
-					if constexpr (IsConstructibleFrom<T, T2>)
-						std::construct_at(ptr + i, src[i]);
-					else
-						std::construct_at(ptr + i, static_cast<T>(src[i]));
 			}
+			//StoredType& is checked, not T. std::assignable_from requires an lvalue reference on the left side, so with T it was
+			//always false for non-reference types and every element went through a temporary
 			else if (count > newCount)
 			{
 				for (uintMem i = 0; i < newCount; ++i)
-					if constexpr (std::assignable_from<T, T2>)
+					if constexpr (std::assignable_from<StoredType&, const T2&>)
 						ptr[i] = src[i];
 					else
 						ptr[i] = static_cast<T>(src[i]);
@@ -1106,10 +998,10 @@ namespace Blaze
 			else
 			{
 				for (uintMem i = 0; i < count; ++i)
-					if constexpr (std::assignable_from<T, T2>)
+					if constexpr (std::assignable_from<StoredType&, const T2&>)
 						ptr[i] = src[i];
 					else
-						ptr[i] = (T)src[i];
+						ptr[i] = static_cast<T>(src[i]);
 
 				for (uintMem i = count; i < newCount; ++i)
 					if constexpr (IsConstructibleFrom<T, T2>)
@@ -1121,12 +1013,7 @@ namespace Blaze
 			this->count = newCount;
 		}
 		else
-		{
-			std::destroy_n(ptr, count);
-			allocator.Free(ptr);
-			count = 0;
-			ptr = nullptr;
-		}
+			Clear(); //Also resets 'reserved', otherwise the next assignment would reuse the freed buffer
 	}
 	template<typename T, AllocatorType Allocator>
 	inline auto Array<T, Allocator>::ReallocateUnsafe(uintMem newCount) -> StoredType*
@@ -1142,7 +1029,9 @@ namespace Blaze
 			while (newCount > reserved)
 				reserved *= 2;
 		}
-		else if (newCount * 4 <= count)
+		//Shrinks only when elements are removed and at most a quarter of the capacity would be used. A buffer that got
+		//big is likely to be needed again, so it isn't shrunk sooner
+		else if (newCount < count && newCount * 4 <= reserved)
 		{
 			if (newCount == 0)
 				return nullptr;

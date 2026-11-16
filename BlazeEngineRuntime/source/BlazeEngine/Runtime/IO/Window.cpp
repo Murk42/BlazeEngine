@@ -878,26 +878,8 @@ namespace Blaze
 
 		return id;
 	}
-	static bool GetMouseIDFromMouseCaptureEvent(const Input::GenericInputEvent& event, Input::MouseID& mouseID)
-	{
-		switch (event.GetValueType())
-		{
-		case Input::GenericInputEvent::GetValueTypeOf<Input::MouseMotionEvent>():
-			event.TryProcess([&](const Input::MouseMotionEvent& e) { mouseID = e.mouseID; });
-			return true;
-		case Input::GenericInputEvent::GetValueTypeOf<Input::MouseScrollEvent>():
-			event.TryProcess([&](const Input::MouseScrollEvent& e) { mouseID = e.mouseID; });
-			return true;
-		case Input::GenericInputEvent::GetValueTypeOf<Input::MouseButtonDownEvent>():
-			event.TryProcess([&](const Input::MouseButtonDownEvent& e) { mouseID = e.mouseID; });
-			return true;
-		case Input::GenericInputEvent::GetValueTypeOf<Input::MouseButtonUpEvent>():
-			event.TryProcess([&](const Input::MouseButtonUpEvent& e) { mouseID = e.mouseID; });
-			return true;
-		default:
-			return false;
-		}
-	}
+	template<typename T>
+	concept CapturableMouseEvent = OneOf<T, Input::MouseMotionEvent, Input::MouseButtonDownEvent, Input::MouseButtonUpEvent, Input::MouseScrollEvent>;
 	bool Window::GetInputEvent(Input::GenericInputEvent& outInputEvent)
 	{
 		InternalEvent event;
@@ -907,26 +889,15 @@ namespace Blaze
 				event.TryProcess([&](const GenericWindowEvent& windowEvent) { HandleWindowEvent(windowEvent); });
 			else if (Input::GenericInputEvent inputEvent; event.TryGetValue(inputEvent))
 			{
-				bool consumed = false;
+				//The capture state is taken here and not when the event is queued, because at this point the previous event
+				//was fully processed. This way the event that ends a capture (e.g. a mouse button release) is still marked
+				//as captured for everyone processing it, even after the capturer releases the mouse while handling it
+				inputEvent.Visit([&]<CapturableMouseEvent T>(T& mouseEvent) {
+					mouseEvent.captured = mouseCaptureData.Contains(mouseEvent.mouseID);
+				});
 
-				Input::MouseID mouseID{ 0 };
-				if (GetMouseIDFromMouseCaptureEvent(inputEvent, mouseID))
-				{
-					Input::GenericInputEvent inputEventCopy = inputEvent;
-
-					auto it = mouseCaptureData.Find(mouseID);
-					if (WindowMouseCaptureHandle::CapturedMouseEvent capturedMouseEvent; !it.IsNull() && inputEventCopy.TryConvert(capturedMouseEvent))
-					{
-						it->value.handle.eventHandlerData.Invoke(capturedMouseEvent);
-						consumed = true;
-					}
-				}
-
-				if (!consumed)
-				{
-					outInputEvent = std::move(inputEvent);
-					return true;
-				}
+				outInputEvent = std::move(inputEvent);
+				return true;
 			}
 			else
 				BLAZE_LOG_FATAL("Invalid event type in Window event queue");
@@ -1040,7 +1011,7 @@ namespace Blaze
 		: window(nullptr), mouseID(0), eventHandlerData()
 	{
 	}
-	WindowMouseCaptureHandle::WindowMouseCaptureHandle(EventHandlerData<CapturedMouseEvent> eventHandlerData)
+	WindowMouseCaptureHandle::WindowMouseCaptureHandle(EventHandlerData<MouseCaptureLostEvent> eventHandlerData)
 		: window(nullptr), mouseID(0), eventHandlerData(eventHandlerData)
 	{
 	}
@@ -1061,7 +1032,7 @@ namespace Blaze
 		
 		return true;
 	}
-	void WindowMouseCaptureHandle::SetEventHandlerData(EventHandlerData<CapturedMouseEvent> eventHandlerData)
+	void WindowMouseCaptureHandle::SetEventHandlerData(EventHandlerData<MouseCaptureLostEvent> eventHandlerData)
 	{
 		this->eventHandlerData = eventHandlerData;
 	}

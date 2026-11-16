@@ -109,7 +109,8 @@ namespace Blaze
 		void CreateAndRemoveDefferedLayers();
 
 		/*
-			Sends the input event to all layers on the layer stack.
+			Sends the input event to all layers on the layer stack. Mouse motion events and mouse events whose 'captured'
+			field is true cannot be consumed, they are sent to every layer.
 
 			Not thread safe.
 		*/

@@ -25,6 +25,8 @@ namespace Blaze::UI
 		uint8 borderThickness;
 		uint8 depth;
 		uint8 textureIndex;
+		Vec2i16 clipMin; //Relative to pos, in the primitive's rotated frame
+		Vec2i16 clipMax; //Relative to pos, in the primitive's rotated frame
 	};
 
 	struct Engine::GraphicsSystem::GroupData
@@ -33,8 +35,8 @@ namespace Blaze::UI
 		uintMem renderInstanceCount = 0;
 	};
 
-	Engine::GraphicsSystem::GraphicsSystem(Engine& engine, Graphics::OpenGL::GraphicsContext_OpenGL& graphicsContext)
-		: engine(engine), graphicsContext(graphicsContext), renderInstanceMap(nullptr), renderInstanceCount(0),
+	Engine::GraphicsSystem::GraphicsSystem(Graphics::OpenGL::GraphicsContext_OpenGL& graphicsContext)
+		: graphicsContext(graphicsContext), renderInstanceMap(nullptr), renderInstanceCount(0),
 		rebuildRenderData(true)
 	{
 		LoadShaders();
@@ -160,6 +162,8 @@ namespace Blaze::UI
 		vertexArray.SetVertexAttribute({ 10, &RenderInstance::borderThickness, 1 });
 		vertexArray.SetVertexAttribute({ 11, &RenderInstance::depth, 1, 0, NormalizedVertexAttributeType::Uint8 });
 		vertexArray.SetVertexAttribute({ 12, &RenderInstance::textureIndex , 1 });
+		vertexArray.SetVertexAttribute({ 13, &RenderInstance::clipMin, 1 });
+		vertexArray.SetVertexAttribute({ 14, &RenderInstance::clipMax, 1 });
 	}
 	void Engine::GraphicsSystem::SetupVertexArrayBufferBindings()
 	{
@@ -314,10 +318,25 @@ namespace Blaze::UI
 		// Now it is perfectly safe to scale and cast
 		uint16 packedRotation = static_cast<uint16>((rotation / twoPi) * UINT16_MAX);
 
+		const NodeFinalTransform& finalTransform = node.GetFinalTransform();
+		// The primitive offset is in the node's frame, so it has to be rotated with the node
+		const Vec2f rotatedOffset = finalTransform.Right() * renderPrimitive.offset.x + finalTransform.Up() * renderPrimitive.offset.y;
+		const Vec2i16 pos = static_cast<Vec2i16>(Math::Round(finalTransform.position + rotatedOffset));
+
+		// The node clip rect is relative to the node's final position. Make it relative to the primitive position, which
+		// is offset in screen space (and rounded), by expressing that offset in the node's frame
+		const Vec2f screenSpaceDelta = Vec2f(pos) - finalTransform.position;
+		const Vec2f delta = { finalTransform.Right().DotProduct(screenSpaceDelta), finalTransform.Up().DotProduct(screenSpaceDelta) };
+		const NodeClipRect& clipRect = node.GetClipRect();
+
+		auto PackClipValue = [](float value) -> int16 {
+			return static_cast<int16>(Math::Clamp(std::round(value), static_cast<float>(INT16_MIN), static_cast<float>(INT16_MAX)));
+			};
+
 		return {
 			.fillColor = static_cast<ColorRGBA>(renderPrimitive.fillColor),
 			.borderColor = static_cast<ColorRGBA>(renderPrimitive.borderColor),
-			.pos = static_cast<Vec2i16>(Math::Round(node.GetFinalTransform().position + renderPrimitive.offset)),
+			.pos = pos,
 			.size = static_cast<Vec2u16>(Math::Round(renderPrimitive.size)),
 			.uv1 = static_cast<Vec2u16>(renderPrimitive.uv1),
 			.uv2 = static_cast<Vec2u16>(renderPrimitive.uv2),
@@ -328,6 +347,8 @@ namespace Blaze::UI
 			.borderThickness = static_cast<uint8>(Math::Clamp(renderPrimitive.borderThickness, 0.0f, 255.0f)),
 			.depth = 0,
 			.textureIndex = textureIndex,
+			.clipMin = { PackClipValue(clipRect.min.x - delta.x), PackClipValue(clipRect.min.y - delta.y) },
+			.clipMax = { PackClipValue(clipRect.max.x - delta.x), PackClipValue(clipRect.max.y - delta.y) },
 		};
 	}
 }

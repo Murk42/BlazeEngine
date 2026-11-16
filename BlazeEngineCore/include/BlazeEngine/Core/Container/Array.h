@@ -98,7 +98,7 @@ namespace Blaze
 		/*
 			Constructs an array from a pointer to a range of elements. Each element is copied individually.	If
 			the ptr is nullptr and count is non-zero, 'count' elements are created and default-constructed. If
-			both ptr and count are zero an empty array is created. If the count is 0 the pointer must be 0. This
+			count is zero an empty array is created, whatever the pointer is. This
 			constructor is only available if the value type is constructible from the type T2 or the value type
 			is a reference type and T2 is a pointer to the type that is being referenced.
 		*/
@@ -193,7 +193,8 @@ namespace Blaze
 		*/
 		void Append(const ArrayView<T>& other) requires std::copy_constructible<StoredType>;
 		/*
-			Appends all elements from 'other' to the end of the array. The elements are moved individually
+			Appends all elements from 'other' to the end of the array. The elements are moved individually and
+			'other' is left empty
 		*/
 		void Append(Array&& other) requires std::move_constructible<StoredType>;
 		/*
@@ -202,14 +203,14 @@ namespace Blaze
 			\param index - index of the element before which to insert the other array
 			\param array - array to be inserted
 		*/
-		void Insert(uintMem index, ArrayView<T> array) requires std::move_constructible<StoredType>;
+		void Insert(uintMem index, ArrayView<T> array) requires std::copy_constructible<StoredType> && std::is_copy_assignable_v<StoredType>;
 		/*
 			Inserts an array into the array before the elemenet pointed by 'it'.
 
 			\param it - iterator pointing to the element before which to insert the other array
 			\param array - array to be inserted
 		*/
-		void Insert(Iterator it, ArrayView<T> array) requires std::move_constructible<StoredType>;
+		void Insert(Iterator it, ArrayView<T> array) requires std::copy_constructible<StoredType> && std::is_copy_assignable_v<StoredType>;
 
 		/*
 			Splits the array into two arrays. The elements from the first to 'it' would be in the current array and all elements
@@ -445,16 +446,6 @@ namespace Blaze
 			returns false
 		*/
 		bool operator==(const ArrayView<T>& other) const requires std::equality_comparable<typename Array<T, Allocator>::StoredType>;
-		/*
-			Compares the arrays. This function is only available if the value type is comparable, or if the
-			value type is a reference type.
-
-			\param other - the array to compare to
-			\return False if both array element counts are the same and all elements are equal, or if the value
-			type is a reference type if all the corresponding elements point to the same object, otherwise
-			returns false
-		*/
-		bool operator!=(const ArrayView<T>& other) const requires std::equality_comparable<typename Array<T, Allocator>::StoredType>;
 
 		/*
 			Copy-assigns the array from another array. The new array will copy each element individually.

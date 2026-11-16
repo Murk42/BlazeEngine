@@ -11,10 +11,12 @@ namespace Blaze::UI::Nodes
 	LabeledButton::LabeledButton(Node& parent)
 		: Node(parent)
 	{
+		SetClipChildrenFlag(true);
 	}
 	LabeledButton::LabeledButton(Node& parent, const NodeTransform& transform, const StyleID& style, u8StringView text)
 		: Node(parent, transform), styleID(style), text(text)
 	{
+		SetClipChildrenFlag(true);
 		MarkRenderDataDirty();
 	}
 	void LabeledButton::SetPressedCallback(const std::function<void()>& callback)

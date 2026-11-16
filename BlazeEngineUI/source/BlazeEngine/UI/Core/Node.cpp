@@ -22,7 +22,8 @@ namespace Blaze::UI
 	Node::Node(Screen& screen) :
 		screen(screen),
 		parent(nullptr), next(nullptr), prev(nullptr),
-		scale(1.0f), finalScale(1.0f),
+		scale(1.0f), finalScale(1.0f), clipRect(NodeClipRect::Unbounded()),
+		isScreen(false), clipChildren(false),
 		enabled(true), enabledFlag(true),
 		transformDirty(true), finalTransformDirty(true), renderDataDirty(true),
 		descendantTransformDirty(false), descendantFinalTransformDirty(false), descendantRenderDataDirty(false)
@@ -124,8 +125,9 @@ namespace Blaze::UI
 	}
 	Vec2f Node::TransformFromLocalToFinalSpace(Vec2f point) const
 	{
-		const Vec2f out = point * finalScale + finalTransform.position;
-		return finalTransform.Right() * out.x + finalTransform.Up() * out.y;
+		//Inverse of TransformFromFinalToLocalSpace: scale, rotate into the final frame, then offset by the final position
+		const Vec2f scaled = point * finalScale;
+		return finalTransform.position + finalTransform.Right() * scaled.x + finalTransform.Up() * scaled.y;
 	}
 	Vec2f Node::TransformFromFinalToLocalSpace(Vec2f point) const
 	{
@@ -143,8 +145,31 @@ namespace Blaze::UI
 
 		PropagateEnabledState();
 
+		//While the subtree was disabled Screen::CleanSubtree skipped it, but its ancestors still cleared their descendant
+		//dirty flags, so pending changes in the subtree would never be processed. Marking the final transform dirty makes
+		//the next update recompute the whole subtree
+		if (!oldEnabled && enabled)
+			MarkFinalTransformDirty();
+
 		if (oldEnabled != enabled)
 			screen.SubtreeEnabledStateChanged(Screen::SubtreeEnabledStateChangedSignal{ .screen = screen, .node = *this });
+	}
+	void Node::SetClipChildrenFlag(bool newClipChildrenFlag)
+	{
+		if (clipChildren == newClipChildrenFlag)
+			return;
+
+		clipChildren = newClipChildrenFlag;
+
+		//Updating the final transform recomputes the clip rects of the whole subtree
+		MarkFinalTransformDirty();
+	}
+	NodeClipRect Node::GetChildrenClipRect() const
+	{
+		if (!clipChildren)
+			return clipRect;
+
+		return clipRect.Intersect({ .min = { 0.0f, 0.0f }, .max = finalTransform.size });
 	}
 	NodeTreeView Node::GetTree()
 	{

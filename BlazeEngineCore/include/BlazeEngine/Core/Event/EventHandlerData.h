@@ -15,8 +15,6 @@ namespace Blaze
 		constexpr EventHandlerData(EventHandler<T>& handlerObject);
 		constexpr EventHandlerData(void(*function)(const T&));
 		constexpr EventHandlerData(void(*function)(const T&, void*), void* userData);
-		template<auto MemberFunctionPointer> requires SameAs<MemberFunctionPointerTypeArgumentTypes<decltype(MemberFunctionPointer)>, TypeGroup<const T&>>
-		constexpr EventHandlerData(MemberFunctionPointerTypeClassType<decltype(MemberFunctionPointer)>& handlerObject);
 
 		constexpr EventHandlerData& Set(EventHandler<T>& handlerObject);
 		constexpr EventHandlerData& Set(void(*function)(const T&));

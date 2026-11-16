@@ -13,6 +13,8 @@ layout (location = 9) in float alphaBlendFactor;
 layout (location = 10) in uint borderThickness;
 layout (location = 11) in float depth;
 layout (location = 12) in uint textureIndex;
+layout (location = 13) in ivec2 clipMin;
+layout (location = 14) in ivec2 clipMax;
 	    
 layout(location = 0) uniform mat4 projection;
 layout(location = 1) uniform sampler2D tex[8];
@@ -54,7 +56,15 @@ vec2 getTextureSize()
 void main() 
 {
 	ivec2 vertexOffset = ivec2(gl_VertexID / 2, gl_VertexID % 2);
-	ivec2 vertexLocalPos = vertexOffset * ivec2(size);
+
+	// Clip the quad to the clip rect. Both are axis aligned in the primitive's rotated frame so this is exact.
+	// clamp() isn't used because its result is undefined when min > max. An empty clip results in a zero area quad
+	vec2 clipLow = max(vec2(0.0), vec2(clipMin));
+	vec2 clipHigh = max(clipLow, min(vec2(size), vec2(clipMax)));
+	vec2 vertexLocalPos = mix(clipLow, clipHigh, vec2(vertexOffset));
+
+	// Fraction of the unclipped quad covered at this vertex, used for the UVs
+	vec2 t = vertexLocalPos / max(vec2(size), vec2(1.0));
 
 	frag_fillColor = fillColor;
 	frag_borderColor = borderColor;
@@ -64,11 +74,11 @@ void main()
 	frag_borderThickness = float(borderThickness);
 	frag_textureIndex = textureIndex;
 	frag_size = size;
-	frag_localPos = vec2(vertexLocalPos);
-	frag_uv = vec2(uv1 + ivec2(vertexOffset.x, 1 - vertexOffset.y) * (uv2 - uv1)) / getTextureSize();
+	frag_localPos = vertexLocalPos;
+	frag_uv = (vec2(uv1) + vec2(t.x, 1.0 - t.y) * (vec2(uv2) - vec2(uv1))) / getTextureSize();
 
 	float rotationRadians = rotation * 3.1415f * 2.0f;
-	vec2 vertexScreenPos = vec2(pos) + rotate2D(vec2(vertexLocalPos), rotationRadians ); 
+	vec2 vertexScreenPos = vec2(pos) + rotate2D(vertexLocalPos, rotationRadians );
 
 	gl_Position = projection * vec4(vertexScreenPos, depth, 1.0f);
 }

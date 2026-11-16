@@ -3,6 +3,7 @@
 
 #include "BlazeEngine/Core/Common/Rect.h"
 #include "BlazeEngine/Graphics/Core/OpenGL/OpenGLWrapper/Textures/OpenGLTexture2D.h"
+#include <cmath>
 
 namespace Blaze::UI
 {
@@ -57,60 +58,58 @@ namespace Blaze::UI
 		if (size.x <= 0.0f || size.y <= 0.0f || textureSize.x <= 0.0f || textureSize.y <= 0.0f)
 			return;
 
-		const Vec2f sourceUVSize = renderUV2 - renderUV1;
-		const Vec2f sourcePixelSize = sourceUVSize * textureSize;
-		if (sourcePixelSize.x <= 0.0f || sourcePixelSize.y <= 0.0f)
+		//renderUV1 and renderUV2 are already in pixels
+		const Vec2f sourcePixelSize = renderUV2 - renderUV1;
+		if (sourcePixelSize.x == 0.0f || sourcePixelSize.y == 0.0f)
 			return;
 
-		const float sourceAspectRatio = sourcePixelSize.x / sourcePixelSize.y;
+		//Absolute values so that flipped UVs (uv1 > uv2) keep the correct aspect ratio
+		const float sourceAspectRatio = std::abs(sourcePixelSize.x / sourcePixelSize.y);
 		const float destinationAspectRatio = size.x / size.y;
+
+		//Keeps the image's aspect ratio, using the full width of the node. Centered vertically
+		auto MatchWidth = [&]()
+			{
+				renderSize.y = size.x / sourceAspectRatio;
+				renderOffset.y += (size.y - renderSize.y) / 2.0f;
+			};
+		//Keeps the image's aspect ratio, using the full height of the node. Centered horizontally
+		auto MatchHeight = [&]()
+			{
+				renderSize.x = size.y * sourceAspectRatio;
+				renderOffset.x += (size.x - renderSize.x) / 2.0f;
+			};
 
 		switch (style.layout)
 		{
-		case ImageLayout::Fit: {
-			if (destinationAspectRatio < sourceAspectRatio)
+		case ImageLayout::Fit:
+			//The whole image is visible inside the node, the axis that would overflow is matched
+			if (destinationAspectRatio > sourceAspectRatio)
+				MatchHeight();
+			else
+				MatchWidth();
+			break;
+		case ImageLayout::Fill:
+			//The node is completely covered, the part of the image that would overflow is cropped by adjusting the UVs
+			if (destinationAspectRatio > sourceAspectRatio)
 			{
-				renderSize.x = size.y * sourceAspectRatio;
-				renderOffset.x += (size.x - renderSize.x) / 2.0f;
+				const float visibleHeight = sourcePixelSize.y * (sourceAspectRatio / destinationAspectRatio);
+				renderUV1.y += (sourcePixelSize.y - visibleHeight) / 2.0f;
+				renderUV2.y = renderUV1.y + visibleHeight;
 			}
 			else
 			{
-				renderSize.y = size.x / sourceAspectRatio;
-				renderOffset.y += (size.y - renderSize.y) / 2.0f;
+				const float visibleWidth = sourcePixelSize.x * (destinationAspectRatio / sourceAspectRatio);
+				renderUV1.x += (sourcePixelSize.x - visibleWidth) / 2.0f;
+				renderUV2.x = renderUV1.x + visibleWidth;
 			}
 			break;
-		}
-		case ImageLayout::Fill: {
-			if (destinationAspectRatio < sourceAspectRatio)
-			{
-				const float visiblePixelWidth = sourcePixelSize.y * destinationAspectRatio;
-				const float croppedUVWidth = visiblePixelWidth / textureSize.x;
-
-				renderUV1.x += (sourceUVSize.x - croppedUVWidth) / 2.0f;
-				renderUV2.x = renderUV1.x + croppedUVWidth;
-			}
-			else
-			{
-				const float visiblePixelHeight = sourcePixelSize.x / destinationAspectRatio;
-				const float croppedUVHeight = visiblePixelHeight / textureSize.y;
-
-				renderUV1.y += (sourceUVSize.y - croppedUVHeight) / 2.0f;
-				renderUV2.y = renderUV1.y + croppedUVHeight;
-			}
-			break;
-		}
 		case ImageLayout::KeepWidth:
-			{
-				renderSize.y = size.x / sourceAspectRatio;
-				renderOffset.y += (size.y - renderSize.y) / 2.0f;
-				break;
-			}
+			MatchWidth();
+			break;
 		case ImageLayout::KeepHeight:
-			{
-				renderSize.x = size.y * sourceAspectRatio;
-				renderOffset.x += (size.x - renderSize.x) / 2.0f;
-				break;
-			}
+			MatchHeight();
+			break;
 		case ImageLayout::Stretch:
 		default:
 			break;

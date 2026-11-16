@@ -74,6 +74,9 @@ namespace Blaze::Input
         MouseButton button;
         uint combo; //number of consecutive clicks
         Vec2f pos; //position in window coordinates
+
+        //True if the mouse was captured when the event was taken from the window event queue. Set by Window::GetInputEvent
+        bool captured = false;
     };
     struct MouseButtonUpEvent
     {
@@ -84,6 +87,9 @@ namespace Blaze::Input
         MouseButton button;
         uint combo; //number of consecutive clicks
         Vec2f pos; //position in window coordinates
+
+        //True if the mouse was captured when the event was taken from the window event queue. Set by Window::GetInputEvent
+        bool captured = false;
     };
     struct MouseMotionEvent
     {
@@ -93,6 +99,9 @@ namespace Blaze::Input
 
         Vec2f delta;
         Vec2f pos; //position in window coordinates
+
+        //True if the mouse was captured when the event was taken from the window event queue. Set by Window::GetInputEvent
+        bool captured = false;
     };
     struct MouseScrollEvent
     {
@@ -103,6 +112,9 @@ namespace Blaze::Input
         Vec2f amount;
         ScrollDirection direction;
         Vec2f pos; //position in window coordinates
+
+        //True if the mouse was captured when the event was taken from the window event queue. Set by Window::GetInputEvent
+        bool captured = false;
     };
     struct MouseEntersWindowEvent 
     {

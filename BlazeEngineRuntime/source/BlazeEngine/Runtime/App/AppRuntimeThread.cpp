@@ -12,6 +12,13 @@ namespace Blaze
 	{
 		return event.IsType<Input::MouseMotionEvent>() || event.IsType<Input::MouseEntersWindowEvent>() || event.IsType<Input::MouseLeavesWindowEvent>();
 	}
+	static bool IsCapturedMouseEvent(const Input::GenericInputEvent& event)
+	{
+		return event.Visit<bool>(Visitor{
+			[](const OneOf<Input::MouseMotionEvent, Input::MouseButtonDownEvent, Input::MouseButtonUpEvent, Input::MouseScrollEvent> auto& mouseEvent) { return mouseEvent.captured; },
+			[]() { return false; }
+			});
+	}
 
 	AppRuntimeThread::AppRuntimeThread()
 	{
@@ -77,8 +84,9 @@ namespace Blaze
 		bool consumed = false;
 		bool processed = false;
 
-		Input::MouseID mouseID;
-		if (IsMouseMotionReportingEvent(inputEvent))
+		//Captured mouse events must reach the capturer, wherever it is on the layer stack. Layers that don't hold the
+		//capture are expected to check the event's 'captured' field and not process it
+		if (IsMouseMotionReportingEvent(inputEvent) || IsCapturedMouseEvent(inputEvent))
 			consumable = false;
 
 		Input::EventProcessedState result = Input::EventProcessedState::NotProcessed;

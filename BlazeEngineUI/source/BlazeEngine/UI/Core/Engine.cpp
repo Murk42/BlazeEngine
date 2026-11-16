@@ -73,7 +73,7 @@ namespace Blaze::UI
 					}
 				}
 
-				inputSystem->HandleMouseMotionEvent(event.mouseID, event.pos, hits, blockingNode);
+				inputSystem->HandleMouseMotionEvent(event, hits, blockingNode);
 			}
 			});
 
@@ -105,10 +105,17 @@ namespace Blaze::UI
 		screenData.screen->SetScale(window.GetContentScale());
 		UpdateScreenSize(screen, Vec2f(window.GetSize()) / window.GetContentScale());
 
+		//The systems are notified before the public signal, so they are up to date for its subscribers
+		if (graphicsSystem)
+			graphicsSystem->ScreenAdded(screen);
+
 		ScreenAdded(screen);
 	}
 	void Engine::RemoveScreen(Screen& screen)
 	{
+		if (graphicsSystem)
+			graphicsSystem->ScreenRemoved(screen);
+
 		ScreenRemoved(screen);
 
 		screenStack.EraseIf([&](const ScreenData& data) { return data.screen == &screen; });
@@ -129,14 +136,25 @@ namespace Blaze::UI
 
 	void Engine::OnNodeCreated(const Screen::NodeCreatedSignal& signal)
 	{
+		if (graphicsSystem)
+			graphicsSystem->NodeCreated(signal);
+
 		(void)NodeCreated(signal);
 	}
 	void Engine::OnNodeDestroyed(const Screen::NodeDestroyedSignal& signal)
 	{
+		inputSystem->NodeDestroyed(signal);
+		if (graphicsSystem)
+			graphicsSystem->NodeDestroyed(signal);
+
 		(void)NodeDestroyed(signal);
 	}
 	void Engine::OnSubtreeEnabledStateChanged(const Screen::SubtreeEnabledStateChangedSignal& signal)
 	{
+		inputSystem->SubtreeEnabledStateChanged(signal);
+		if (graphicsSystem)
+			graphicsSystem->SubtreeEnabledStateChanged(signal);
+
 		(void)SubtreeEnabledStateChanged(signal);
 	}
 	void Engine::RefreshStylesSubtree(Node& node)
@@ -172,6 +190,6 @@ namespace Blaze::UI
 			return { };
 		}
 
-		return Handle<Engine::GraphicsSystem>::Create(*this, static_cast<Graphics::OpenGL::GraphicsContext_OpenGL&>(*graphicsContext));
+		return Handle<Engine::GraphicsSystem>::Create(static_cast<Graphics::OpenGL::GraphicsContext_OpenGL&>(*graphicsContext));
 	}
 }

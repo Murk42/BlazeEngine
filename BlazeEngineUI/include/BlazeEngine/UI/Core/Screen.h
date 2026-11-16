@@ -48,11 +48,12 @@ namespace Blaze::UI
 		void OnNodeCreated(Node& node);
 		void OnNodeDestroyed(Node& node);
 
-		static void CleanSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform);
-		static void UpdateSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform);
+		static void CleanSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform, const NodeClipRect& parentChildrenClip);
+		static void UpdateSubtree(Node& root, float parentScale, const NodeFinalTransform& parentTransform, const NodeClipRect& parentChildrenClip);
 		static void CleanNodeFinalScale(Node& node, float parentScale);
 		static void CleanNodeTransform(Node& node);
-		static void UpdateNodeFinalTransform(Node& node, const NodeFinalTransform& parentTransform);
+		static void UpdateNodeFinalTransform(Node& node, const NodeFinalTransform& parentTransform, const NodeClipRect& parentChildrenClip);
+		static void UpdateNodeClipRect(Node& node, const NodeFinalTransform& parentTransform, const NodeClipRect& parentChildrenClip);
 		static void CleanNodeRenderData(Node& node);
 
 		friend class Engine;

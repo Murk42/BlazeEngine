@@ -12,13 +12,34 @@
 {
 	struct Engine::InputSystem::PointerData
 	{
-		Array<InputComponent&> hits;
-		Node* blockingNode;
-		bool insideWindow;
+		struct SignalledHit
+		{
+			InputComponent* component;
+			//The status the node was last told, never NotHit
+			Node::HitStatus status;
+		};
 
-		InputComponent* capturingNode;
+		//Nodes that were signalled as hit (sent MouseHitStatusChanged), derived from the raycast result and the capture state
+		Array<SignalledHit> hits;
+		//Blocking node of the signalled hits, used to decide if an event is consumed. It isn't required to have an input component
+		Node* blockingNode = nullptr;
+
+		//Result of the last raycast, regardless of the capture state
+		Array<Node&> rawHits;
+		Node* rawBlockingNode = nullptr;
+		//Window position of the last mouse motion event
+		Vec2f pos = { 0, 0 };
+
+		bool insideWindow = false;
+		//True if the last mouse motion event was captured, but not by this input system
+		bool capturedElsewhere = false;
+
+		//Incremented by every UpdateSignalledHits call, used to detect a nested call made from a hit status handler
+		uint64 hitUpdateGeneration = 0;
+
+		InputComponent* capturingNode = nullptr;
 		WindowMouseCaptureHandle mouseCaptureHandle;
-	};	
+	};
 
 	template<typename T>
 	concept HitTestBasedEvent = OneOf<T, Input::MouseMotionEvent, Input::MouseButtonDownEvent, Input::MouseButtonUpEvent, Input::MouseScrollEvent>;
@@ -27,12 +48,18 @@
 	concept SelectionBasedEvent = OneOf<T, Input::KeyDownEvent, Input::KeyUpEvent, Input::TextInputEvent>;
 
 	Engine::InputSystem::InputSystem(Window& window)
-		: window(window), selectedNode(nullptr)
+		: window(window), selectedNode(nullptr), syntheticMouseMotionEventPending(false)
 	{
 
 	}
 	Engine::InputSystem::~InputSystem()
 	{
+		//Release the captures while the pointer map is still intact, because releasing calls MouseCaptureLost
+		for (auto& [mouseID, pointerData] : pointerMap)
+		{
+			pointerData.capturingNode = nullptr;
+			pointerData.mouseCaptureHandle.ReleaseMouseCapture();
+		}
 	}
 	
 	void Engine::InputSystem::Select(InputComponent& newSelectedNode)
@@ -72,7 +99,7 @@
 	{
 		if (!inputComponent.node.IsEnabled())
 		{
-			BLAZE_LOG_WARNING("A disabled inputComponent cannot capture the mouse");
+			BLAZE_LOG_ERROR("A disabled inputComponent cannot capture the mouse");
 			return false;
 		}
 
@@ -83,17 +110,20 @@
 
 		PointerData& pointerData = it->value;
 
-		bool returnedValue = window.CaptureMouse(mouseID, pointerData.mouseCaptureHandle);
+		EventHandlerData<WindowMouseCaptureHandle::MouseCaptureLostEvent> handler;
+		handler.Set<&InputSystem::MouseCaptureLost>(*this);
+		pointerData.mouseCaptureHandle.SetEventHandlerData(std::move(handler));
 
-		if (returnedValue)
-		{
-			pointerData.capturingNode = &inputComponent;
-			EventHandlerData<WindowMouseCaptureHandle::CapturedMouseEvent> handler;
-			handler.Set<&Engine::InputSystem::CapturedMouseEvent>(*this);
-			pointerData.mouseCaptureHandle.SetEventHandlerData(std::move(handler));
-		}
+		if (!window.CaptureMouse(mouseID, pointerData.mouseCaptureHandle))
+			return false;
 
-		return returnedValue;
+		pointerData.capturingNode = &inputComponent;
+		pointerData.capturedElsewhere = false;
+
+		//All other nodes stop being hit while the mouse is captured
+		UpdateSignalledHits(pointerData);
+
+		return true;
 	}
 	Input::MouseID Engine::InputSystem::GetCapturedMouse(const InputComponent& node)
 	{
@@ -108,69 +138,138 @@
 		for (auto& [mouseID, pointerData] : pointerMap)
 			if (pointerData.capturingNode == &node)
 			{
+				//Cleared before releasing so that MouseCaptureLost knows the capture was released intentionally
 				pointerData.capturingNode = nullptr;
-				return pointerData.mouseCaptureHandle.ReleaseMouseCapture();
+				const bool released = pointerData.mouseCaptureHandle.ReleaseMouseCapture();
+
+				//The raycast result is kept up to date during the capture, so the other nodes can be signalled right away
+				UpdateSignalledHits(pointerData);
+
+				return released;
 			}
 
 		return false;
 	}
-	void Engine::InputSystem::HandleMouseMotionEvent(Input::MouseID mouseID, Vec2f pos, ArrayView<Node&> newHits, Node* newBlockingNode)
+	void Engine::InputSystem::HandleMouseMotionEvent(const Input::MouseMotionEvent& event, ArrayView<Node&> newHits, Node* newBlockingNode)
 	{
-		PointerData& pointerData = pointerMap.Insert(mouseID).iterator->value;
+		//shortcut: if a layer above consumes the synthetic event this stays set until a motion event reaches this engine, which
+		//is fine while that layer covers it. Upgrade to a per frame reset if a covered engine must still trigger re-hit tests
+		syntheticMouseMotionEventPending = false;
 
-		if (!pointerData.insideWindow)
+		PointerData& pointerData = GetPointerData(event.mouseID, event.pos);
+
+		pointerData.pos = event.pos;
+
+		//Nodes can't be hit while the mouse is outside the window (possible while the mouse is captured)
+		if (pointerData.insideWindow)
 		{
-			pointerData.hits.Clear();
-			pointerData.blockingNode = nullptr;
+			pointerData.rawHits = newHits;
+			pointerData.rawBlockingNode = newBlockingNode;
+		}
+		else
+		{
+			pointerData.rawHits.Clear();
+			pointerData.rawBlockingNode = nullptr;
 		}
 
-		Array<InputComponent&> oldHits = std::move(pointerData.hits);
-		Node* oldBlockingNode = pointerData.blockingNode;
+		pointerData.capturedElsewhere = event.captured && pointerData.capturingNode == nullptr;
 
-		bool hitDataChanged = false;
+		UpdateSignalledHits(pointerData);
+	}
+	void Engine::InputSystem::UpdateSignalledHits(PointerData& pointerData)
+	{
+		using SignalledHit = PointerData::SignalledHit;
 
-		//Signal all nodes that the mouse left
-		for (InputComponent& oldNode : oldHits)
-		{	
-			if (std::ranges::find(newHits, &oldNode.node, [](auto& a) { return &a; }) == newHits.BehindIterator())
-			{
-				hitDataChanged = true;
+		//Returns hits.Count() if the component isn't found
+		auto FindHit = [](const Array<SignalledHit>& hits, const InputComponent* component) {
+			return hits.Find([&](const SignalledHit& hit) { return hit.component == component; });
+			};
+		auto GetHitStatus = [&](const Node& node) {
+			return pointerData.rawBlockingNode == &node ? Node::HitStatus::HitBlocking : Node::HitStatus::HitNotBlocking;
+			};
 
-				oldNode.MouseHitStatusChanged(MouseHitStatusChangedEvent{
-					                      .inputSubSystem = *this,
-					                      .oldHitStatus = oldBlockingNode == &oldNode.node ? Node::HitStatus::HitBlocking : Node::HitStatus::HitNotBlocking,
-					                      .newHitStatus = Node::HitStatus::NotHit,
-					                      .pos = pos
-				                      });
-			}
+		//Compute the hits that should be signalled for the current capture state, in raycast order
+		Array<SignalledHit> newHits;
+		Node* newBlockingNode = nullptr;
+
+		if (pointerData.capturingNode != nullptr)
+		{
+			//Only the capturing node, and only if the raycast reached it (it isn't hidden behind a blocking node)
+			for (Node& node : pointerData.rawHits)
+				if (&node == &pointerData.capturingNode->node)
+				{
+					newHits.AddBack(SignalledHit{ pointerData.capturingNode, GetHitStatus(node) });
+					if (pointerData.rawBlockingNode == &node)
+						newBlockingNode = &node;
+					break;
+				}
+		}
+		else if (!pointerData.capturedElsewhere)
+		{
+			newHits.ReserveExactly(pointerData.rawHits.Count());
+			for (Node& node : pointerData.rawHits)
+				if (InputComponent* inputComponent = node.GetComponent<InputComponent>())
+					newHits.AddBack(SignalledHit{ inputComponent, GetHitStatus(node) });
+
+			//The blocking node is kept even if it has no input component, it still blocks the event
+			newBlockingNode = pointerData.rawBlockingNode;
 		}
 
-		pointerData.hits.ReserveExactly(newHits.Count());
-
-		//Signal all nodes that the mouse entered
-		for (Node& newNode : newHits)
+		//Find the differences before signalling, the handlers might capture or free the mouse which calls this function again.
+		//The old status is the one stored with the hit, so a node always receives the status it was last told
+		struct HitStatusChange
 		{
-			InputComponent* newinputComponent = newNode.GetComponent<InputComponent>();
+			InputComponent* component;
+			Node::HitStatus oldHitStatus;
+			Node::HitStatus newHitStatus;
+		};
+		Array<HitStatusChange> changes;
 
-			if (newinputComponent == nullptr)
-				continue;
+		for (const SignalledHit& oldHit : pointerData.hits)
+			if (FindHit(newHits, oldHit.component) == newHits.Count())
+				changes.AddBack(HitStatusChange{ oldHit.component, oldHit.status, Node::HitStatus::NotHit });
 
-			if (std::ranges::find(oldHits, &newNode, [](auto& a) { return &a.node; }) == oldHits.BehindIterator())
-			{
-				hitDataChanged = true;
+		//Covers both nodes that entered and nodes that stay hit but whose blocking status changed
+		for (const SignalledHit& newHit : newHits)
+		{
+			const uintMem index = FindHit(pointerData.hits, newHit.component);
+			const Node::HitStatus oldHitStatus = index == pointerData.hits.Count() ? Node::HitStatus::NotHit : pointerData.hits[index].status;
 
-				newinputComponent->MouseHitStatusChanged(MouseHitStatusChangedEvent{
-					                      .inputSubSystem = *this,
-					                      .oldHitStatus = Node::HitStatus::NotHit,
-					                      .newHitStatus = newBlockingNode == &newNode ? Node::HitStatus::HitBlocking : Node::HitStatus::HitNotBlocking,
-					                      .pos = pos
-				                      });
-			}
-
-			pointerData.hits.AddBack(*newinputComponent);
+			if (oldHitStatus != newHit.status)
+				changes.AddBack(HitStatusChange{ newHit.component, oldHitStatus, newHit.status });
 		}
 
 		pointerData.blockingNode = newBlockingNode;
+
+		//Each change is committed right before it is signalled, so 'hits' always holds exactly what every node was told.
+		//If a handler captures or frees the mouse, the nested call diffs against that and brings every node up to date,
+		//which makes the remaining changes here stale, so they are dropped
+		const uint64 generation = ++pointerData.hitUpdateGeneration;
+		const Vec2f pos = pointerData.pos;
+
+		for (const HitStatusChange& change : changes)
+		{
+			const uintMem index = FindHit(pointerData.hits, change.component);
+			if (change.newHitStatus == Node::HitStatus::NotHit)
+				pointerData.hits.EraseAt(index);
+			else if (index == pointerData.hits.Count())
+				pointerData.hits.AddBack(SignalledHit{ change.component, change.newHitStatus });
+			else
+				pointerData.hits[index].status = change.newHitStatus;
+
+			change.component->MouseHitStatusChanged(MouseHitStatusChangedEvent{
+				.inputSubSystem = *this,
+				.oldHitStatus = change.oldHitStatus,
+				.newHitStatus = change.newHitStatus,
+				.pos = pos
+				});
+
+			if (pointerData.hitUpdateGeneration != generation)
+				return;
+		}
+
+		//Same contents as 'hits' now, but in raycast order, which is the order input events are signalled in
+		pointerData.hits = std::move(newHits);
 	}
 	Input::EventProcessedState Engine::InputSystem::ProcessInputEvent(const Input::GenericInputEvent& genericEvent)
 	{
@@ -183,19 +282,45 @@
 			[&](const Input::MouseLeavesWindowEvent& event) -> Input::EventProcessedState {
 				PointerData& pointerData = GetPointerData(event.mouseID, event.pos);
 				pointerData.insideWindow = false;
+
+				//Nodes can't be hit outside the window, signal it now instead of waiting for the next mouse motion event
+				pointerData.pos = event.pos;
+				pointerData.rawHits.Clear();
+				pointerData.rawBlockingNode = nullptr;
+				UpdateSignalledHits(pointerData);
+
 				return Input::EventProcessedState::Processed;
 			},
 			[&]<HitTestBasedEvent T>(const T& event) -> Input::EventProcessedState {
 				PointerData& pointerData = GetPointerData(event.mouseID, event.pos);
 
+				//Captured by this input system, only the capturing node receives the event, wherever the mouse is
+				if (pointerData.capturingNode != nullptr)
+				{
+					SignalInputEvent(*pointerData.capturingNode, event);
+					return Input::EventProcessedState::Consumed;
+				}
+
+				//Captured by someone else (another UI engine or a layer)
+				if (event.captured)
+					return Input::EventProcessedState::NotProcessed;
+
 				if constexpr (SameAs<T, Input::MouseButtonDownEvent>)
 					if (pointerData.hits.Empty())
 						Deselect();
 
-				for (InputComponent& node : pointerData.hits)
+				//The handlers might capture the mouse, which changes the signalled hits, so they are copied first
+				Array<InputComponent&> targets;
+				targets.ReserveExactly(pointerData.hits.Count());
+				for (const PointerData::SignalledHit& hit : pointerData.hits)
+					targets.AddBack(*hit.component);
+				const bool blocked = pointerData.blockingNode != nullptr;
+
+				for (InputComponent& node : targets)
 					SignalInputEvent(node, event);
 
-				return pointerData.blockingNode == nullptr ? Input::EventProcessedState::Processed : Input::EventProcessedState::Consumed;
+				//An event that made a node capture the mouse is consumed, even if the node isn't blocking
+				return blocked || pointerData.capturingNode != nullptr ? Input::EventProcessedState::Consumed : Input::EventProcessedState::Processed;
 			},
 			[&]<SelectionBasedEvent T>(const T& event) -> Input::EventProcessedState {
 				if (selectedNode == nullptr)
@@ -224,57 +349,78 @@
 
 		return it->value;
 	}
-	void Engine::InputSystem::CapturedMouseEvent(const WindowMouseCaptureHandle::CapturedMouseEvent& genericEvent)
+	void Engine::InputSystem::MouseCaptureLost(const WindowMouseCaptureHandle::MouseCaptureLostEvent& event)
 	{
-		genericEvent.Visit<Input::EventProcessedState>(Visitor{
-			[]()
+		for (auto& [mouseID, pointerData] : pointerMap)
+			if (&pointerData.mouseCaptureHandle == &event.handle)
 			{
-				return Input::EventProcessedState::Processed;
-			},
-			[&](const WindowMouseCaptureHandle::MouseCaptureLostEvent& event)
-			{
-				return Input::EventProcessedState::Processed;
-			},
-			[&]<typename T>(const T& event)
-			{
-				auto it = pointerMap.Find(event.mouseID);
+				InputComponent* lostCapturingNode = pointerData.capturingNode;
 
-				if (it.IsNull())
-				{
-					BLAZE_LOG_ERROR("Input system received a captured mouse event but couldn't find it in its map");
-					return Input::EventProcessedState::NotProcessed;
-				}
+				//The capture was released through FreeMouse, which already handled everything
+				if (lostCapturingNode == nullptr)
+					return;
 
-				const PointerData& pointerData = it->value;
+				//The capture was lost without FreeMouse being called (e.g. the window was destroyed or the mouse was released
+				//directly through the window)
+				pointerData.capturingNode = nullptr;
+				UpdateSignalledHits(pointerData);
 
-				if (pointerData.capturingNode == nullptr)
-				{
-					BLAZE_LOG_ERROR("Input system received a captured mouse event no node is set as capturing");
-					return Input::EventProcessedState::NotProcessed;
-				}
+				//The node is notified by being deselected. ButtonComponent cancels its press when deselected
+				if (selectedNode == lostCapturingNode)
+					Deselect();
 
-				SignalInputEvent(*pointerData.capturingNode, event);
-
-				return pointerData.blockingNode == nullptr ? Input::EventProcessedState::Processed : Input::EventProcessedState::Consumed;
-			} });
+				return;
+			}
 	}
-	void Engine::InputSystem::ThrowSyntheticMouseMotionEvent() const
+	void Engine::InputSystem::ThrowSyntheticMouseMotionEvent()
 	{
-		auto mice = Input::GetMice();
+		if (syntheticMouseMotionEventPending)
+			return;
 
-		for (auto& mouse : mice)
+		syntheticMouseMotionEventPending = true;
+
+		for (auto& mouse : Input::GetMice())
 			if (mouse.window == &window)
-			{
-				Input::MouseMotionEvent event{
+				window.AddInputEvent(Input::MouseMotionEvent{
 					.window = window,
 					.timeNS = 0,
 					.mouseID = mouse.id,
-					.delta = { 0, 0},
+					.delta = { 0, 0 },
 					.pos = mouse.pos,
-				};
+					});
+	}
+	void Engine::InputSystem::NodeDestroyed(const Screen::NodeDestroyedSignal& signal)
+	{
+		Node& node = signal.node;
 
-				window.AddInputEvent(event);
+		//The node is dropped without being signalled, it is being destroyed. The selection is handled by ~InputComponent
+		for (auto& [mouseID, pointerData] : pointerMap)
+		{
+			if (pointerData.capturingNode != nullptr && &pointerData.capturingNode->node == &node)
+			{
+				//Cleared before releasing so that MouseCaptureLost doesn't signal anything
+				pointerData.capturingNode = nullptr;
+				pointerData.mouseCaptureHandle.ReleaseMouseCapture();
 			}
+
+			pointerData.hits.EraseIf([&](const PointerData::SignalledHit& hit) { return &hit.component->node == &node; });
+			if (pointerData.blockingNode == &node)
+				pointerData.blockingNode = nullptr;
+
+			//Only a node the mouse was over can change what is under the mouse
+			if (pointerData.rawHits.Erase(node))
+			{
+				if (pointerData.rawBlockingNode == &node)
+					pointerData.rawBlockingNode = nullptr;
+
+				ThrowSyntheticMouseMotionEvent();
+			}
+		}
+	}
+	void Engine::InputSystem::SubtreeEnabledStateChanged(const Screen::SubtreeEnabledStateChangedSignal& signal)
+	{
+		//The nodes are still alive, so the stale hits are kept until the synthetic event updates them
+		ThrowSyntheticMouseMotionEvent();
 	}
 	template<typename T>
 	void Engine::InputSystem::SignalInputEvent(InputComponent& node, const T& event)

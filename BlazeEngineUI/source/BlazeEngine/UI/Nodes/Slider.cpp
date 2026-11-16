@@ -106,21 +106,18 @@ namespace Blaze::UI::Nodes
 	}
 	void Slider::UpdateHandleRenderUnit()
 	{
-		const auto& finalTransform = GetFinalTransform();
-
-		Vec2f finalHandleSize = handleSize * GetFinalScale();
-
-		handleRenderComponent.SetTransform(
-			TransformFromLocalToFinalSpace(CalculateHandlePos()) - finalTransform.position, 
-			finalHandleSize);
+		//Render primitive offsets are in the node's frame, in final units
+		handleRenderComponent.SetTransform(CalculateHandlePos() * GetFinalScale(), handleSize * GetFinalScale());
 	}
 	void Slider::UpdateTrackRenderUnit()
 	{
 		const auto& finalTransform = GetFinalTransform();
 
+		const float finalTrackThickness = trackThickness * GetFinalScale();
+
 		trackRenderComponent.SetTransform(
-			Vec2f(0, (finalTransform.size.y - trackThickness) / 2),
-			Vec2(finalTransform.size.x, trackThickness * GetFinalScale())
+			Vec2f(0, (finalTransform.size.y - finalTrackThickness) / 2),
+			Vec2(finalTransform.size.x, finalTrackThickness)
 			);
 	}
 	void Slider::SetValueForHandleRelativePos(Vec2f handleRelativePos)

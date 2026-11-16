@@ -15,7 +15,7 @@ namespace Blaze::UI
 	class Engine::GraphicsSystem : public IGraphicsSystem
 	{
 	public:
-		explicit GraphicsSystem(Engine& engine, Graphics::OpenGL::GraphicsContext_OpenGL& graphicsContext);
+		explicit GraphicsSystem(Graphics::OpenGL::GraphicsContext_OpenGL& graphicsContext);
 		~GraphicsSystem() override;
 
 		void Clean(Screen& screen);
@@ -30,7 +30,6 @@ namespace Blaze::UI
 		struct RenderInstance;
 		struct GroupData;
 
-		Engine& engine;
 		Graphics::OpenGL::GraphicsContext_OpenGL& graphicsContext;
 
 		Graphics::OpenGL::ShaderProgram genericShaderProgram;
@@ -59,15 +58,10 @@ namespace Blaze::UI
 		void RebuildTextureArray();
 
 		void ScreenAdded(Screen& screen);
-		SIGNAL_SUBSCRIPTION(GraphicsSystem, ScreenAdded, engine.ScreenAdded);
 		void ScreenRemoved(Screen& screen);
-		SIGNAL_SUBSCRIPTION(GraphicsSystem, ScreenRemoved, engine.ScreenRemoved);
 		void NodeCreated(const Screen::NodeCreatedSignal& signal);
-		SIGNAL_SUBSCRIPTION(GraphicsSystem, NodeCreated, engine.NodeCreated);
 		void NodeDestroyed(const Screen::NodeDestroyedSignal& signal);
-		SIGNAL_SUBSCRIPTION(GraphicsSystem, NodeDestroyed, engine.NodeDestroyed);
 		void SubtreeEnabledStateChanged(const Screen::SubtreeEnabledStateChangedSignal& signal);
-		SIGNAL_SUBSCRIPTION(GraphicsSystem, SubtreeEnabledStateChanged, engine.SubtreeEnabledStateChanged);
 
 		void AddComponentToDirtyList(RenderComponent& component);
 		void RemoveComponentFromDirtyList(RenderComponent& component);

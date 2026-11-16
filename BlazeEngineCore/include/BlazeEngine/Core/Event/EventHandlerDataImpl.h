@@ -1,5 +1,6 @@
 #pragma once
 #include "BlazeEngine/Core/Debug/Logger.h"
+#include "EventHandlerData.h"
 
 namespace Blaze
 {
@@ -27,12 +28,6 @@ namespace Blaze
 	inline constexpr EventHandlerData<T>::EventHandlerData(void(*function)(const T&, void*), void* userData)
 	{
 		Set(function, userData);
-	}
-	template<typename T>
-	template<auto MemberFunctionPointer> requires SameAs<MemberFunctionPointerTypeArgumentTypes<decltype(MemberFunctionPointer)>, TypeGroup<const T&>>
-	inline constexpr EventHandlerData<T>::EventHandlerData(MemberFunctionPointerTypeClassType<decltype(MemberFunctionPointer)>& handlerObject)
-	{
-		Set(handlerObject);
 	}
 	template<typename T>
 	inline constexpr EventHandlerData<T>& EventHandlerData<T>::Set(EventHandler<T>& handlerObject)

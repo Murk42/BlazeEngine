@@ -50,8 +50,9 @@ namespace Blaze::UI::Nodes
 	private:
 		InputComponent inputComponent{ *this };
 		ButtonComponent buttonComponent{ inputComponent };
-		PanelRenderComponent handleRenderComponent{ *this };
+		//Render components are drawn in the order they are declared, the track must be drawn before the handle
 		PanelRenderComponent trackRenderComponent{ *this };
+		PanelRenderComponent handleRenderComponent{ *this };
 
 		SliderStyle style;		
 
