@@ -2,7 +2,6 @@
 #include <BlazeEngine/UI/Text/TextLayoutMetadata.h>
 #include "BlazeEngine/UI/Text/FontManager.h"
 #include "BlazeEngine/UI/Text/FontFace.h"
-#include <freetype/freetype.h>
 
 namespace Blaze::UI::Text
 {
@@ -200,8 +199,8 @@ namespace Blaze::UI::Text
 			return;
 		}
 
-		FT_Face fontFaceHandle = (FT_Face)fontData.fontFace->GetHandle();
-		FT_Set_Pixel_Sizes(fontFaceHandle, static_cast<FT_UInt>(style.fontHeight), 0);
+		//Shares the cache with the shaper or node that holds this size, if any
+		const FontSizeHandle fontSize = style.fontDataResolver->AcquireFontSize(style.fontHeight);
 
 		for (uintMem i = 0; i < shapedLines.Count(); ++i)
 		{
@@ -209,15 +208,15 @@ namespace Blaze::UI::Text
 			Vec2f advance = { 0, 0 };
 			for (auto& glyph : shapedLines[i].glyphs)
 			{
-				FT_Load_Glyph(fontFaceHandle, glyph.glyphIndex, FT_LOAD_COMPUTE_METRICS | FT_LOAD_NO_BITMAP);
+				const GlyphMetrics metrics = fontSize.GetGlyphMetrics(glyph.glyphIndex);
 
 				Vec2f offset = advance + glyph.offset + Vec2f{
-						static_cast<float>(fontFaceHandle->glyph->metrics.horiBearingX),
-						static_cast<float>(fontFaceHandle->glyph->metrics.horiBearingY - fontFaceHandle->glyph->metrics.height)
+						static_cast<float>(metrics.horiBearingX),
+						static_cast<float>(metrics.horiBearingY - metrics.height)
 				} / 64;
 				Vec2f size = Vec2f{
-					static_cast<float>(fontFaceHandle->glyph->metrics.width),
-					static_cast<float>(fontFaceHandle->glyph->metrics.height)
+					static_cast<float>(metrics.width),
+					static_cast<float>(metrics.height)
 				} / 64;
 
 				offset = Vec2f(Math::Floor(offset.x), Math::Floor(offset.y));

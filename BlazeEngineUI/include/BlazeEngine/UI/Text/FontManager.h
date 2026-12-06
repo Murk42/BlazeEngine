@@ -28,16 +28,32 @@ namespace Blaze::UI
 			~TextFontDataResolver() noexcept override;
 
 			TextFontData GetFontData(uint32 fontHeight) const override;
+			FontSizeHandle AcquireFontSize(uint32 fontHeight) const override;
 
 			void SetAtlasSizes(ArrayView<uint32> fontHeights);
 			void SetAtlasSizes(ArrayView<uint32> fontHeights, const FontGlyphRasterizer& glyphRasterizer);
 
 			TextFontDataResolver& operator=(const TextFontDataResolver&) = delete;
 		private:
+			//Shaping data of the font face at one pixel size, freed when the last FontSizeHandle to it is released
+			struct FontSizeCache
+			{
+				uint32 fontHeight = 0;
+				uintMem referenceCount = 0;
+				void* harfBuzzFont = nullptr;
+				Map<uint32, GlyphMetrics> glyphMetrics; //by glyph index, only the glyphs that were asked for
+			};
+
 			Graphics::GraphicsContext& graphicsContext;
 			ResourceRef<FontFace> fontFace;
 			mutable Array<FontAtlas> atlases;
 			bool atlasesCreatedManually;
+			//Map nodes are allocated one by one and never moved, so handles point straight at the values
+			mutable Map<uint32, FontSizeCache> fontSizeCaches;
+
+			void ReleaseFontSize(void* entry) const override;
+			GlyphMetrics GetGlyphMetrics(void* entry, uint32 glyphIndex) const override;
+			void* GetHarfBuzzFont(void* entry) const override;
 
 			FontAtlas* AllocateAtlas(uint32 fontHeight) const;
 			FontAtlas* CreateDefaultAtlas(uint32 fontHeight) const;

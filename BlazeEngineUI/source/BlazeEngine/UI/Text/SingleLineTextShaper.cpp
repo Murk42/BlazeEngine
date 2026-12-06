@@ -23,9 +23,8 @@ namespace Blaze::UI::Text
 
 		if (fontData.fontFace->IsValidFontFace())
 		{
-			FT_Face fontFaceHandle = (FT_Face)fontData.fontFace->GetHandle();
-			FT_Set_Pixel_Sizes(fontFaceHandle, static_cast<FT_UInt>(textStyle.fontHeight), 0);
-			fontHandle = hb_ft_font_create_referenced((FT_Face)fontData.fontFace->GetHandle());
+			fontSize = textStyle.fontDataResolver->AcquireFontSize(textStyle.fontHeight);
+			fontHandle = fontSize.GetHarfBuzzFont();
 		}
 		else
 		{
@@ -34,7 +33,6 @@ namespace Blaze::UI::Text
 	}
 	SingleLineTextShaper::~SingleLineTextShaper()
 	{
-		hb_font_destroy((hb_font_t*)fontHandle);
 	}
 	Array<ShapedString> SingleLineTextShaper::Shape(u8StringView text) const
 	{

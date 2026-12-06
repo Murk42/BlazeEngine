@@ -43,6 +43,7 @@ namespace Blaze::UI::Nodes
 		TextStyle textStyle;
 		StyleID emptyTextStyleID;
 		TextStyle emptyTextStyle;
+		FontSizeHandle fontSize; //keeps the shaping cache of the rendered font size alive between shapes
 
 		u8String emptyText;
 

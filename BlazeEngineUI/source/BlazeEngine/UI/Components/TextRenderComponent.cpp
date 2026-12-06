@@ -2,7 +2,6 @@
 #include "BlazeEngine/UI/Components/TextRenderComponent.h"
 #include "BlazeEngine/UI/Text/FontAtlas.h"
 #include "BlazeEngine/UI/Text/FontFace.h"
-#include <freetype/freetype.h>
 
 #include "BlazeEngine/UI/Core/Node.h"
 
@@ -46,8 +45,6 @@ namespace Blaze::UI
 			Text::TextLayoutMetadata::GlyphLayoutData glyphLayoutData = layoutMetadata.GetGlyphData(i);
 			Text::TextLayoutMetadata::CharacterLayoutData characterLayoutData = layoutMetadata.GetCharacterData(glyphLayoutData.characterIndex);
 			Text::TextLayoutMetadata::LineLayoutData lineLayoutData = layoutMetadata.GetLineData(characterLayoutData.lineIndex);
-
-			FT_Load_Glyph(static_cast<FT_Face>(fontData.fontFace->GetHandle()), static_cast<FT_UInt>(glyphLayoutData.glyphIndex), FT_LOAD_COMPUTE_METRICS | FT_LOAD_NO_BITMAP);
 
 			glyphRenderData.offset = Math::Floor(lineLayoutData.lineStart + glyphLayoutData.offset);
 			glyphRenderData.size = Math::Floor(glyphLayoutData.size);

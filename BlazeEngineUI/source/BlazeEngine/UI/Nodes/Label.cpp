@@ -19,7 +19,7 @@ namespace Blaze::UI::Nodes
 			return;
 
 		text = std::move(newText);
-		MarkTransformDirty();
+		InvalidateMeasureCache();
 	}
 	void Label::SetTextStyleID(StyleID newStyleID)
 	{
@@ -31,7 +31,7 @@ namespace Blaze::UI::Nodes
 			return;
 
 		textStyle = std::move(newTextStyle);
-		MarkTransformDirty();
+		InvalidateMeasureCache();
 	}
 	void Label::SetWrapWidth(float newWrapWidth)
 	{
@@ -62,7 +62,7 @@ namespace Blaze::UI::Nodes
 			return;
 
 		textStyle = newTextStyle;
-		MarkTransformDirty();
+		InvalidateMeasureCache();
 	}
 	void Label::UpdateTransform()
 	{
@@ -79,20 +79,51 @@ namespace Blaze::UI::Nodes
 		if (text.Empty() || textStyle.fontDataResolver == nullptr)
 		{
 			textRenderComponent.Clear();
+			fontSize.Release();
 			return Vec2f(0, 0);
 		}
 
-		// shortcut: every measure shapes the text again, so an item is shaped once when measured and once when arranged. Cache by width if text shaping shows up in profiles
+		constexpr float Unbounded = std::numeric_limits<float>::infinity();
+
+		if (!measureCacheValid)
+		{
+			naturalSize = Shape(Unbounded);
+			shapedSize = naturalSize;
+			shapedLimit = Unbounded;
+			measureCacheValid = true;
+		}
+
+		//Wrapping to a limit the text already fits in gives the unwrapped result, so every such limit shares it
+		const float limit = std::min(wrapWidth, available.x);
+		const float effectiveLimit = limit >= naturalSize.x ? Unbounded : limit;
+
+		//textRenderComponent holds the glyphs of the last shaping, so a different result has to be shaped again
+		if (effectiveLimit != shapedLimit)
+		{
+			shapedSize = Shape(effectiveLimit);
+			shapedLimit = effectiveLimit;
+		}
+
+		return shapedSize;
+	}
+	Vec2f Label::Shape(float limit)
+	{
 		const float finalScale = GetFinalScale();
 		const TextStyle renderedStyle = textStyle.Scale(finalScale);
+		fontSize = renderedStyle.fontDataResolver->AcquireFontSize(renderedStyle.fontHeight);
 		const DefaultTextSeparationData textSeparationData{ text };
-		const Text::WrappedLineTextShaper textShaper{ text, renderedStyle, textSeparationData, std::min(wrapWidth, available.x) * finalScale };
+		const Text::WrappedLineTextShaper textShaper{ text, renderedStyle, textSeparationData, limit * finalScale };
 		const Text::TextLayoutMetadata layoutMetadata{ textShaper, text, renderedStyle };
 
 		return textRenderComponent.Setup(layoutMetadata, renderedStyle) / finalScale;
 	}
+	void Label::InvalidateMeasureCache()
+	{
+		measureCacheValid = false;
+		MarkTransformDirty();
+	}
 	void Label::FinalScaleUpdated(Node& node)
 	{
-		MarkTransformDirty();
+		InvalidateMeasureCache();
 	}
 }

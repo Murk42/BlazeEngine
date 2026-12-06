@@ -84,10 +84,12 @@ namespace Blaze::UI::Nodes
 			else
 				BLAZE_LOG_INFO("Not rendering text because fontDataResolver is nullptr\n");
 			textRenderComponent.Clear();
+			fontSize.Release();
 		}
 		else
 		{
 			const TextStyle renderedStyle = textStyle.Scale(GetFinalScale());
+			fontSize = renderedStyle.fontDataResolver->AcquireFontSize(renderedStyle.fontHeight);
 			const Text::SingleLineTextShaper textShaper{ text, renderedStyle };
 			const Text::TextLayoutMetadata layoutMetadata{ textShaper, text, renderedStyle };
 

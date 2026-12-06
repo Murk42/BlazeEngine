@@ -3,6 +3,7 @@
 #include "BlazeEngine/Core/File/File.h"
 #include "BlazeEngine/UI/Graphics/Renderers/AntialiasedTextRenderer.h"
 #include <bit>
+#include <harfbuzz/hb-ft.h>
 
 #include "BlazeEngine/UI/Core/StyleID.h"
 
@@ -56,6 +57,12 @@ namespace Blaze::UI
 
 	FontManager::TextFontDataResolver::~TextFontDataResolver() noexcept
 	{
+		//Entries are erased when their last handle is released, so any left over are still referenced
+		if (fontSizeCaches.Count() != 0)
+			BLAZE_LOG_ERROR("Destroying a FontManager::TextFontDataResolver while {} of its font sizes are still referenced by FontSizeHandles. Releasing them later is invalid, destroy the UI nodes before the FontManager", fontSizeCaches.Count());
+
+		for (auto& [fontHeight, fontSizeCache] : fontSizeCaches)
+			hb_font_destroy((hb_font_t*)fontSizeCache.harfBuzzFont);
 	}
 
 	TextFontData FontManager::TextFontDataResolver::GetFontData(uint32 fontHeight) const
@@ -106,6 +113,74 @@ namespace Blaze::UI
 			.atlas = atlas,
 			.fontFace = fontFace.GetValue()
 		};
+	}
+
+	FontSizeHandle FontManager::TextFontDataResolver::AcquireFontSize(uint32 fontHeight) const
+	{
+		if (fontFace.IsNull() || !fontFace->IsValidFontFace())
+			return { };
+
+		FontSizeCache& fontSizeCache = fontSizeCaches.Insert(fontHeight).iterator->value;
+		fontSizeCache.fontHeight = fontHeight;
+		++fontSizeCache.referenceCount;
+
+		return FontSizeHandle(*this, &fontSizeCache);
+	}
+
+	void FontManager::TextFontDataResolver::ReleaseFontSize(void* entry) const
+	{
+		FontSizeCache& fontSizeCache = *static_cast<FontSizeCache*>(entry);
+
+		if (--fontSizeCache.referenceCount != 0)
+			return;
+
+		hb_font_destroy((hb_font_t*)fontSizeCache.harfBuzzFont);
+
+		const uint32 fontHeight = fontSizeCache.fontHeight;
+		fontSizeCaches.Erase(fontHeight);
+	}
+
+	GlyphMetrics FontManager::TextFontDataResolver::GetGlyphMetrics(void* entry, uint32 glyphIndex) const
+	{
+		FontSizeCache& fontSizeCache = *static_cast<FontSizeCache*>(entry);
+
+		auto it = fontSizeCache.glyphMetrics.Find(glyphIndex);
+
+		if (!it.IsNull())
+			return it->value;
+
+		FT_Face face = (FT_Face)fontFace->GetHandle();
+		FT_Set_Pixel_Sizes(face, static_cast<FT_UInt>(fontSizeCache.fontHeight), 0);
+		FT_Error error = FT_Load_Glyph(face, glyphIndex, FT_LOAD_COMPUTE_METRICS | FT_LOAD_NO_BITMAP);
+
+		GlyphMetrics metrics{
+			.horiBearingX = static_cast<int32>(face->glyph->metrics.horiBearingX),
+			.horiBearingY = static_cast<int32>(face->glyph->metrics.horiBearingY),
+			.width = static_cast<int32>(face->glyph->metrics.width),
+			.height = static_cast<int32>(face->glyph->metrics.height),
+		};
+
+		//On error the glyph slot still holds the previously loaded glyph, so don't cache that
+		if (error == 0)
+			fontSizeCache.glyphMetrics.Insert(glyphIndex, metrics);
+
+		return metrics;
+	}
+
+	void* FontManager::TextFontDataResolver::GetHarfBuzzFont(void* entry) const
+	{
+		FontSizeCache& fontSizeCache = *static_cast<FontSizeCache*>(entry);
+		FT_Face face = (FT_Face)fontFace->GetHandle();
+
+		FT_Set_Pixel_Sizes(face, static_cast<FT_UInt>(fontSizeCache.fontHeight), 0);
+
+		//The FT_Face is shared by all sizes, so a cached hb_font has to re-read the size set above
+		if (fontSizeCache.harfBuzzFont == nullptr)
+			fontSizeCache.harfBuzzFont = hb_ft_font_create_referenced(face);
+		else
+			hb_ft_font_changed((hb_font_t*)fontSizeCache.harfBuzzFont);
+
+		return fontSizeCache.harfBuzzFont;
 	}
 
 	void FontManager::TextFontDataResolver::SetAtlasSizes(ArrayView<uint32> fontHeights)

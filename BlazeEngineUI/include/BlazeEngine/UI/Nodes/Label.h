@@ -29,8 +29,9 @@ namespace Blaze::UI::Nodes
 		void UpdateStyles(StyleManager& styleManager) override;
 		void UpdateTransform() override;
 		/*
-			Shapes the text, wrapped to the smaller of the wrap width and the available width, and returns its size. Also
-			sets up the text rendering, so the last measure decides what is drawn
+			Returns the size of the text wrapped to the smaller of the wrap width and the available width. Also sets up the
+			text rendering, so the last measure decides what is drawn. The text is shaped again only when that result
+			changes
 		*/
 		Vec2f Measure(Vec2f available) override;
 	private:
@@ -40,9 +41,20 @@ namespace Blaze::UI::Nodes
 		TextStyle textStyle;
 		StyleID textStyleID;
 		float wrapWidth = FLT_MAX;
+		FontSizeHandle fontSize; //keeps the shaping cache of the rendered font size alive between shapes
+
+		//Measure cache, in local units. naturalSize is the size of the unwrapped text. shapedLimit is the wrap limit
+		//textRenderComponent was set up with (infinite for the unwrapped text) and shapedSize the size it gave
+		Vec2f naturalSize;
+		Vec2f shapedSize;
+		float shapedLimit = 0.0f;
 
 		bool blocksHitTest : 1 = true;
+		bool measureCacheValid : 1 = false;
 
+		//Shapes the text wrapped to the limit (in local units), sets up textRenderComponent with it and returns its size
+		Vec2f Shape(float limit);
+		void InvalidateMeasureCache();
 		void FinalScaleUpdated(Node& node);
 		SIGNAL_SUBSCRIPTION(Label, FinalScaleUpdated, Node::FinalScaleUpdated);
 	};

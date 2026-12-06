@@ -18,6 +18,7 @@ namespace Blaze::UI::Text
 	private:
 		const u8StringView textContext;
 		const TextStyle& textStyle;
+		FontSizeHandle fontSize; //keeps fontHandle alive
 		void* fontHandle;
 	};
 }

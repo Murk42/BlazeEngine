@@ -46,6 +46,7 @@ namespace Blaze::UI::Nodes
 		StyleID styleID;
 		LabeledButtonStyle style;
 		TextStyle textStyle;
+		FontSizeHandle fontSize; //keeps the shaping cache of the rendered font size alive between shapes
 		Vec2f textSize;
 		u8String text;
 

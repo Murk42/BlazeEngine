@@ -166,9 +166,11 @@ namespace Blaze::UI::Nodes
 			textLayoutMetadata.Clear();
 			textRenderComponent.Clear();
 			cursorRenderComponent.Clear();
+			fontSize.Release();
 			return;
 		}
 
+		fontSize = renderedStyle.fontDataResolver->AcquireFontSize(renderedStyle.fontHeight);
 		const Text::SingleLineTextShaper textShaper{ renderedText, renderedStyle };
 		textLayoutMetadata.Setup(textShaper, renderedText, renderedStyle);
 		textRenderComponent.Setup(textLayoutMetadata, renderedStyle);
