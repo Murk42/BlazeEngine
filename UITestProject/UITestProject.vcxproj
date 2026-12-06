@@ -280,6 +280,13 @@
     <ClInclude Include="source\Screens\MainScreen.h" />
     <ClInclude Include="source\pch.h" />
     <ClInclude Include="source\UI\Nodes.h" />
+    <ClInclude Include="source\Screens\Pages\TestPage.h" />
+    <ClInclude Include="source\Screens\Pages\TransformsPage.h" />
+    <ClInclude Include="source\Screens\Pages\ClippingPage.h" />
+    <ClInclude Include="source\Screens\Pages\InputPage.h" />
+    <ClInclude Include="source\Screens\Pages\TextPage.h" />
+    <ClInclude Include="source\Screens\Pages\PanelsImagesPage.h" />
+    <ClInclude Include="source\Screens\Pages\LayoutPage.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="source\Layers\MainLayer.cpp" />
@@ -295,6 +302,13 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='ReleaseStatic|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="source\UI\Nodes.cpp" />
+    <ClCompile Include="source\Screens\Pages\TestPage.cpp" />
+    <ClCompile Include="source\Screens\Pages\TransformsPage.cpp" />
+    <ClCompile Include="source\Screens\Pages\ClippingPage.cpp" />
+    <ClCompile Include="source\Screens\Pages\InputPage.cpp" />
+    <ClCompile Include="source\Screens\Pages\TextPage.cpp" />
+    <ClCompile Include="source\Screens\Pages\PanelsImagesPage.cpp" />
+    <ClCompile Include="source\Screens\Pages\LayoutPage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="assets\scene.txt" />

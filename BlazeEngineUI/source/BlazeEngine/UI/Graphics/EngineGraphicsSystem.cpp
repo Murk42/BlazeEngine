@@ -32,6 +32,7 @@ namespace Blaze::UI
 	struct Engine::GraphicsSystem::GroupData
 	{
 		const Graphics::OpenGL::Texture2D_OpenGL* textures[GroupTextureCount] { };
+		uintMem textureCount = 0;
 		uintMem renderInstanceCount = 0;
 	};
 
@@ -64,8 +65,11 @@ namespace Blaze::UI
 		uintMem instanceOffset = 0;
 		for (auto& group : groups)
 		{
-			for (uintMem i = 0; i < GroupTextureCount; ++i)
+			for (uintMem i = 0; i < group.textureCount; ++i)
 			{
+				if (group.textures[i] == nullptr)
+					BLAZE_LOG_ERROR("Unbound texture when rendering UI");
+
 				graphicsContext.SetActiveTextureSlot(i);
 				graphicsContext.SelectTexture(group.textures[i]);
 			}
@@ -198,7 +202,8 @@ namespace Blaze::UI
 		Array<RenderInstance> renderInstanceArray;
 
 		Node* currentNode = nullptr;
-		
+		NodeClipRect currentClipRect;
+
 		auto NewGroup = [&]
 			{
 				auto& group = *groups.AddBack();
@@ -210,24 +215,15 @@ namespace Blaze::UI
 
 				if (texture != nullptr)
 				{
-					for (; index < GroupTextureCount; ++index)
-					{
-						if (groups.Last().textures[index] == texture)
-							break;
-
-						if (groups.Last().textures[index] == nullptr)
-						{
-							groups.Last().textures[index] = texture;
-							break;
-						}
-					}
-
-					if (index == GroupTextureCount)
+					if (groups.Last().textureCount == GroupTextureCount)
 					{
 						NewGroup();
 						index = 0;
-						groups.Last().textures[index] = texture;
 					}
+					else
+						index = groups.Last().textureCount++;
+
+					groups.Last().textures[index] = texture;
 				}
 
 				++groups.Last().renderInstanceCount;
@@ -240,7 +236,7 @@ namespace Blaze::UI
 				auto texture = dynamic_cast<const Graphics::OpenGL::Texture2D_OpenGL*>(primitive.texture);
 
 				uint8 textureIndex = AddToLastGroup(texture);
-				renderInstanceArray.AddBack(GetRenderData(*currentNode, primitive, textureIndex));
+				renderInstanceArray.AddBack(GetRenderData(*currentNode, currentClipRect, primitive, textureIndex));
 
 				++renderInstanceCount;
 			};
@@ -279,7 +275,10 @@ namespace Blaze::UI
 
 				for (auto& component : node.GetComponents())
 					if (auto renderComponent = dynamic_cast<RenderComponent*>(&component))
+					{
+						currentClipRect = node.GetClipRect().Intersect(renderComponent->GetClipRect());
 						renderComponent->GetRenderPrimitives(renderPrimitiveList);
+					}
 			}
 
 		AllocateRenderDataBuffer(renderInstanceArray.Count());
@@ -304,7 +303,7 @@ namespace Blaze::UI
 
 		rebuildRenderData = true;
 	}
-	auto Engine::GraphicsSystem::GetRenderData(const Node& node, const RenderPrimitive& renderPrimitive, uint8 textureIndex) -> RenderInstance
+	auto Engine::GraphicsSystem::GetRenderData(const Node& node, const NodeClipRect& clipRect, const RenderPrimitive& renderPrimitive, uint8 textureIndex) -> RenderInstance
 	{
 		float rotation = node.GetFinalTransform().rotation;
 		float twoPi = static_cast<float>(Math::PI) * 2.0f;
@@ -327,7 +326,6 @@ namespace Blaze::UI
 		// is offset in screen space (and rounded), by expressing that offset in the node's frame
 		const Vec2f screenSpaceDelta = Vec2f(pos) - finalTransform.position;
 		const Vec2f delta = { finalTransform.Right().DotProduct(screenSpaceDelta), finalTransform.Up().DotProduct(screenSpaceDelta) };
-		const NodeClipRect& clipRect = node.GetClipRect();
 
 		auto PackClipValue = [](float value) -> int16 {
 			return static_cast<int16>(Math::Clamp(std::round(value), static_cast<float>(INT16_MIN), static_cast<float>(INT16_MAX)));

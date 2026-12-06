@@ -58,6 +58,15 @@ namespace Blaze::UI::Nodes
 		if (style.textStyle != StyleID())
 		{
 			textStyle = styleManager.GetStyle<TextStyle>(style.textStyle);
+
+
+			auto transform = GetFinalTransform();
+			float finalScale = GetFinalScale();
+			textRenderComponent.SetClipRect({
+				Vec2f(style.panelStyle.borderThickness) * finalScale,
+				transform.size - Vec2f(style.panelStyle.borderThickness) * finalScale
+				});
+
 			MarkRenderDataDirty();
 		}
 	}
@@ -142,6 +151,13 @@ namespace Blaze::UI::Nodes
 	void LabeledButton::FinalTransformUpdated(Node& node)
 	{
 		MarkRenderDataDirty();
+
+		auto transform = GetFinalTransform();
+		float finalScale = GetFinalScale();
+		textRenderComponent.SetClipRect({
+			Vec2f(style.panelStyle.borderThickness) * finalScale,
+			transform.size - Vec2f(style.panelStyle.borderThickness) * finalScale
+			});
 	}
 	void LabeledButton::Pressed()
 	{

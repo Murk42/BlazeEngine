@@ -27,10 +27,10 @@ namespace Blaze::UI
 			   .borderColor = style.borderColor,
 			   .uv1 = {},
 			   .uv2 = {},
-			   .cornerRadius = style.cornerRadius,
+			   .cornerRadius = style.cornerRadius * node.GetFinalScale(),
 			   .colorBlendFactor = 1.0f,
 			   .alphaBlendFactor = 1.0f,
-			   .borderThickness = style.borderThickness,
+			   .borderThickness = style.borderThickness * node.GetFinalScale(),
 			   .texture = nullptr,
 			});
 	}

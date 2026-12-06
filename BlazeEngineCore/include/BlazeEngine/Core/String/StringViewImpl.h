@@ -763,8 +763,13 @@ namespace Blaze
 	{		
 		if (bufferSize != 0 && sourcePtr[bufferSize - 1] == '\0')
 		{
+			//Only the null terminator, the view becomes empty
 			if (bufferSize == 1)
+			{
+				ptr = nullptr;
+				count = 0;
 				return;
+			}
 
 			count = bufferSize - 1;
 		}

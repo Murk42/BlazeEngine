@@ -28,6 +28,11 @@ namespace Blaze::UI::Nodes
 		HitStatus HitTest(Vec2f screenPosition) override;
 		void UpdateStyles(StyleManager& styleManager) override;
 		void UpdateTransform() override;
+		/*
+			Shapes the text, wrapped to the smaller of the wrap width and the available width, and returns its size. Also
+			sets up the text rendering, so the last measure decides what is drawn
+		*/
+		Vec2f Measure(Vec2f available) override;
 	private:
 		TextRenderComponent textRenderComponent{ *this };
 

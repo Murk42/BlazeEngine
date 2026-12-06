@@ -11,6 +11,7 @@ namespace Blaze::Graphics::OpenGL
 		Texture2D_OpenGL();
 		Texture2D_OpenGL(const Texture2D_OpenGL&) = delete;
 		Texture2D_OpenGL(Texture2D_OpenGL&&) noexcept;
+		explicit Texture2D_OpenGL(uint id);
 		explicit Texture2D_OpenGL(const Path& path);
 		Texture2D_OpenGL(const Path& path, TextureInternalPixelFormat internalFormat);
 		~Texture2D_OpenGL() noexcept override;

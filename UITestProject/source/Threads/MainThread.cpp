@@ -17,6 +17,10 @@ AppThread::AppThread()
 	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default32", { defaultFontResolver, 32, 0x551111ff_rgba });
 	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default20", { defaultFontResolver, 20, 0xe8e8e8ff_rgba });
 	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default12", { defaultFontResolver, 12, 0xe8e8e8ff_rgba });
+	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default16", { defaultFontResolver, 16, 0xe8e8e8ff_rgba });
+	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default14Dim", { defaultFontResolver, 14, 0x9a9a9aff_rgba });
+	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default16Good", { defaultFontResolver, 16, 0x6fdc6fff_rgba });
+	uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default16Warn", { defaultFontResolver, 16, 0xf0a040ff_rgba });
 	//uiEngine.GetStyleManager().AddStyle<UI::TextStyle>("default6", { defaultFontResolver, 6, 0xe8e8e8ff_rgba });
 
 }

@@ -54,6 +54,21 @@ namespace Blaze::Graphics::OpenGL
 		tex.id = 0;
 		tex.size = Vec2u();
 	}
+
+	Texture2D_OpenGL::Texture2D_OpenGL(uint id)
+		: id(id), size(0, 0)
+	{
+		if (id == 0)
+			return;
+
+		GLint width, height;
+		glGetTextureLevelParameteriv(id, 0, GL_TEXTURE_WIDTH, &width);
+		glGetTextureLevelParameteriv(id, 0, GL_TEXTURE_HEIGHT, &height);
+
+		size.x = static_cast<uint>(width);
+		size.y = static_cast<uint>(height);
+	}
+
 	Texture2D_OpenGL::Texture2D_OpenGL(const Path& path)
 		: Texture2D_OpenGL()
 	{

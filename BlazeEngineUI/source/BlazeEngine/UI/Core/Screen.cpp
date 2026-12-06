@@ -4,6 +4,7 @@
 #include <ranges>
 
 #include "BlazeEngine/UI/Core/Engine.h"
+#include "BlazeEngine/UI/Layout/Layout.h"
 
 namespace Blaze::UI
 {
@@ -63,7 +64,9 @@ namespace Blaze::UI
 				.right = { 1.0f, 0.0f}
 		};
 
+		updating = true;
 		CleanSubtree(*this, 1.0f, topTransform, NodeClipRect::Unbounded());
+		updating = false;
 	}
 	void Screen::OnNodeEnabledStateChanged(Node& node)
 	{
@@ -83,11 +86,10 @@ namespace Blaze::UI
 		if (!root.enabled)
 			return;
 
-		if (root.transformDirty)
-		{
-			root.UpdateTransform();
-			root.transformDirty = false;
-		}
+		//With a dirty final transform UpdateSubtree cleans the transform, after the final scale. Otherwise it's cleaned here,
+		//and a layout fitting the node to its content can make the final transform dirty
+		if (!root.finalTransformDirty)
+			CleanNodeTransform(root);
 
 		if (root.finalTransformDirty)
 		{
@@ -135,6 +137,13 @@ namespace Blaze::UI
 		if (node.finalScale != newFinalScale)
 		{
 			node.finalScale = newFinalScale;
+
+			//Item sizes are in local units, but what items draw depends on the final scale (e.g. text is shaped at it), so the
+			//layout measures them again. This is called right before the node's transform step, or by a layout measuring
+			//the node, in which case the node is reached later in this update
+			if (node.layout != nullptr)
+				node.transformDirty = true;
+
 			(void)node.FinalScaleUpdated(node);
 		}
 	}
@@ -144,6 +153,13 @@ namespace Blaze::UI
 			return;
 
 		node.UpdateTransform();
+
+		//Sizes the node (if it fits its content and isn't an item) and places its items, before the final transforms of
+		//the node and its children are computed
+		if (node.layout != nullptr)
+			node.layout->Arrange();
+
+		//Cleared after the layout, so that marks made while measuring the items don't leave the node dirty
 		node.transformDirty = false;
 	}
 	void Screen::UpdateNodeFinalTransform(Node& node, const NodeFinalTransform& parentTransform, const NodeClipRect& parentChildrenClip)

@@ -21,4 +21,12 @@ namespace Blaze::UI
 	{
 		node.GetScreen().GetEngine().GetGraphicsSystem().ComponentDirty(*this);
 	}
+	void RenderComponent::SetClipRect(const NodeClipRect& newClipRect)
+	{
+		if (clipRect == newClipRect)
+			return;
+
+		clipRect = newClipRect;
+		MarkDirty();
+	}
 }

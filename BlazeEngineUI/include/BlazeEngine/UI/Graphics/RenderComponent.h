@@ -66,9 +66,18 @@ namespace Blaze::UI
 
 		void MarkDirty();
 
+		/**
+		* @brief Sets an additional clip for this component's primitives only, intersected with the node's clip rect. Same
+		* space as NodeClipRect: the node's frame, relative to its final position, in final units. Doesn't affect the
+		* node's children or hit testing. Unbounded by default.
+		*/
+		void SetClipRect(const NodeClipRect& newClipRect);
+		const NodeClipRect& GetClipRect() const { return clipRect; }
+
 		RenderComponent& operator=(const RenderComponent&) = delete;
 	private:
 		void* data;
+		NodeClipRect clipRect = NodeClipRect::Unbounded();
 
 		friend class IGraphicsSystem;
 	};

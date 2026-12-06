@@ -45,6 +45,10 @@
 #include "BlazeEngine/UI/Input/IInputSystem.h"
 #include "BlazeEngine/UI/Input/InputComponent.h"
 
+#include "BlazeEngine/UI/Layout/Layout.h"
+#include "BlazeEngine/UI/Layout/StackLayout.h"
+#include "BlazeEngine/UI/Layout/GridLayout.h"
+
 #include "BlazeEngine/UI/Nodes/EmptyNode.h"
 #include "BlazeEngine/UI/Nodes/Panel.h"
 #include "BlazeEngine/UI/Nodes/Image.h"

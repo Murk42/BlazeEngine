@@ -43,6 +43,8 @@ namespace Blaze::UI
 		inline Engine& GetEngine() const { return engine; }
 	private:
 		Engine& engine;
+		//Set while Update runs, used to report changes that aren't allowed during the update
+		bool updating = false;
 
 		void OnNodeEnabledStateChanged(Node& node);
 		void OnNodeCreated(Node& node);
@@ -58,5 +60,6 @@ namespace Blaze::UI
 
 		friend class Engine;
 		friend class Node;
+		friend class Layout;
 	};
 }

@@ -128,8 +128,8 @@ namespace Blaze
 		template<ContainerConvertibleToString<const Char> Container> requires ContiguousContainer<Container>
 		constexpr GenericStringView& operator=(const Container& container);
 	private:
-		const Char* ptr;
-		uintMem count;
+		const Char* ptr = nullptr;
+		uintMem count = 0;
 
 		constexpr void Assign(const Char* sourcePtr, uintMem bufferSize);
 	};

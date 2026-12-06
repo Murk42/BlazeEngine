@@ -65,6 +65,6 @@ namespace Blaze::UI
 
 		void AddComponentToDirtyList(RenderComponent& component);
 		void RemoveComponentFromDirtyList(RenderComponent& component);
-		static RenderInstance GetRenderData(const Node& node, const RenderPrimitive& renderPrimitive, uint8 textureIndex);
+		static RenderInstance GetRenderData(const Node& node, const NodeClipRect& clipRect, const RenderPrimitive& renderPrimitive, uint8 textureIndex);
 	};
 }

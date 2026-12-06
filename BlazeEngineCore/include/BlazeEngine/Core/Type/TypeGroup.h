@@ -137,8 +137,7 @@ namespace Blaze
 		template<uintMem startIndex = 0, typename F>
 		static constexpr bool ForEach(F&& func)
 		{
-			bool shouldContinue = func.template operator()<T1, startIndex>();
-
+			bool shouldContinue = func.template operator() < T1, startIndex > ();
 			return shouldContinue && Next::template ForEach<startIndex + 1>(std::forward<F>(func));
 		}
 	};

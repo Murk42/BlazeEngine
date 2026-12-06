@@ -23,7 +23,12 @@ namespace Blaze::UI::Nodes
 	}
 	void Panel::UpdateStyles(StyleManager& styleManager)
 	{
-		panelRenderComponent.SetStyle(styleManager.GetStyle<PanelStyle>(styleID));
+		const PanelStyle& style = styleManager.GetStyle<PanelStyle>(styleID);
+		panelRenderComponent.SetStyle(style);
+
+		//Children are clipped to the inner line of the border
+		const float border = style.borderThickness;
+		SetChildrenClip({ .offsetMin = Vec2f(border, border), .offsetMax = Vec2f(-border, -border) });
 	}
 	void Panel::FinalTransformUpdated(Node& node)
 	{

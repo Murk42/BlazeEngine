@@ -11,6 +11,7 @@ namespace Blaze::UI
 {
 	class Screen;
 	class Component;
+	class Layout;
 
 	class BLAZE_API Node
 	{
@@ -70,6 +71,11 @@ namespace Blaze::UI
 		ArrayView<Node&> GetChildren() const;
 		Screen& GetScreen() const;
 
+		/**
+		* @brief Sets the transform. While the node is an item of its parent's layout, the position, parentPivot and pivot
+		* are set by the layout and changing them is an error, the size is the size the node asks the layout for. Along an
+		* axis this node's own layout fits to content, the size is set by the layout and changing it is an error.
+		*/
 		void SetTransform(const NodeTransform& transform);
 		void SetScale(float newScale);
 		const NodeFinalTransform& GetFinalTransform() const;
@@ -92,12 +98,19 @@ namespace Blaze::UI
 		bool GetNodeEnabledFlag() const;
 
 		/**
-		* @brief Sets whether the children of this node are clipped to this node's bounds. Clipping accumulates through
-		* the tree, a node is clipped by all of its clipping ancestors up to the nearest screen node. Screen nodes reset
-		* clipping for their subtree.
+		* @brief Sets whether the children of this node are clipped to the region set by SetChildrenClip, the node's
+		* bounds by default. Clipping accumulates through the tree, a node is clipped by all of its clipping ancestors up
+		* to the nearest screen node. Screen nodes reset clipping for their subtree.
 		*/
 		void SetClipChildrenFlag(bool newClipChildrenFlag);
 		bool GetClipChildrenFlag() const;
+		/**
+		* @brief Sets the region the children are clipped to when the clip children flag is set. It follows the node's
+		* size and scale, so it only needs to be set again when the region itself changes. Must not be called from
+		* within Screen::Update (e.g. a FinalTransformUpdated handler) with a different value.
+		*/
+		void SetChildrenClip(const NodeChildrenClip& newChildrenClip);
+		const NodeChildrenClip& GetChildrenClip() const;
 		/**
 		* @returns The region this node is allowed to draw in and be hit in. See NodeClipRect for the coordinate space.
 		* Valid after the final transform has been updated.
@@ -105,9 +118,25 @@ namespace Blaze::UI
 		const NodeClipRect& GetClipRect() const;
 		/**
 		* @returns The region this node's children are allowed to draw in, in this node's frame. Same as GetClipRect()
-		* unless the clip children flag is set, in which case it is also intersected with this node's bounds.
+		* unless the clip children flag is set, in which case it is also intersected with the children clip region.
 		*/
 		NodeClipRect GetChildrenClipRect() const;
+
+		/**
+		* @returns The layout positioning this node's children, or nullptr. A layout attaches itself to its owner when constructed.
+		*/
+		Layout* GetLayout() const;
+		/**
+		* @returns True if this node is an item of its parent's layout.
+		*/
+		bool IsManagedByLayout() const;
+		/**
+		* @brief Returns the size this node asks for when given 'available' space, both in the node's local units. An
+		* infinite axis of 'available' means unbounded. Called by layouts from within Screen::Update, before the update
+		* reaches this node. The default returns the size from the transform, with the axes this node's own layout fits
+		* to content replaced by the content size. Must return a finite, non-negative size.
+		*/
+		virtual Vec2f Measure(Vec2f available);
 
 		template<IsDerivedFrom<Component> C>
 		C* GetComponent();
@@ -147,14 +176,20 @@ namespace Blaze::UI
 
 		Array<Component&> components;
 
+		Layout* layout;
+		//While the node is a layout item: the size it asks for, the transform's size is what the layout gave it
+		Vec2f requestedSize;
+
 		float scale;
 		float finalScale;
 		NodeTransform transform;
 		NodeFinalTransform finalTransform;
 		NodeClipRect clipRect;
+		NodeChildrenClip childrenClip;
 
 		bool isScreen : 1; //Set by the Screen constructor. Screen nodes reset clipping for their subtree
 		bool clipChildren : 1;
+		bool managedByLayout : 1; //Set while the node is an item of its parent's layout
 
 		bool enabled : 1; //Stores weather this node is enabled, accounting for parent nodes
 		bool enabledFlag : 1; //Stores weather this nodes enabled flag is on or off
@@ -181,6 +216,7 @@ namespace Blaze::UI
 		friend class Screen;
 		friend class Component;
 		friend class RenderComponent;
+		friend class Layout;
 	};
 
 	inline Node* Node::GetParent() const { return parent; }
@@ -192,6 +228,9 @@ namespace Blaze::UI
 	inline bool Node::IsEnabled() const { return enabled; }
 	inline bool Node::GetNodeEnabledFlag() const { return enabledFlag; }
 	inline bool Node::GetClipChildrenFlag() const { return clipChildren; }
+	inline const NodeChildrenClip& Node::GetChildrenClip() const { return childrenClip; }
+	inline Layout* Node::GetLayout() const { return layout; }
+	inline bool Node::IsManagedByLayout() const { return managedByLayout; }
 	inline const NodeClipRect& Node::GetClipRect() const { return clipRect; }
 	inline Node* Node::GetNextNodeInTree() const { return next; }
 	inline Node* Node::GetPreviousNodeInTree() const { return prev; }
