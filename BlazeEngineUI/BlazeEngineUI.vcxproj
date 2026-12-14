@@ -396,14 +396,7 @@ call "$(SolutionDir)scripts\ResourceToCPP.exe" resourceToCPP "src=$(ProjectDir)s
     <ClCompile Include="source\BlazeEngine\UI\Text\TextLayoutMetadata.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\WrappedLineTextShaper.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\SingleLineTextShaper.cpp" />
-    <ClCompile Include="source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='ReleaseStatic|Win32'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='ReleaseStatic|x64'">NotUsing</PrecompiledHeader>
-    </ClCompile>
+    <ClCompile Include="source\BlazeEngine\UI\Graphics\Shaders\Shaders.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Nodes\TextInput.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Text\FontManager.cpp" />
     <ClCompile Include="source\BlazeEngine\UI\Input\EngineIInputSystem.cpp" />

@@ -1,3 +1,4 @@
+#include "pch.h"
 #include "Shaders.h"
 
 namespace Blaze::ShaderSources
